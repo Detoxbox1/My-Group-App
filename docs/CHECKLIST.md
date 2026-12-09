@@ -1,0 +1,112 @@
+# My Group — Development Checklist
+
+> Living document. Update after every work session. Rule #9 of the plan.
+> Legend: [ ] todo · [~] in progress · [x] done
+
+## Phase 0 — Foundation *(new)*
+- [x] Refined plan written (`my-group-plan/PLAN.md`)
+- [x] Development checklist created (this file)
+- [x] Expo project scaffolded (TypeScript strict, Expo Router, SDK 58.1.2, `my-group/`)
+- [x] Design tokens in `src/theme/` + UI component library (12 components)
+- [x] App logo + welcome hero; icon/splash/adaptive/favicon processed
+- [x] `.env.example` + `.env` (Supabase URL + anon key; gitignored)
+- [x] Type-check passes · web dev server runs
+- [x] Supabase migrations written (`supabase/migrations/0001–0003` + `SETUP_ALL_IN_ONE.sql`)
+- [x] Supabase migrations **applied** to live project (verified: tables + trigger + RLS live)
+- [ ] GitHub repo + first commit (owner action)
+- [ ] CI: type-check + lint
+
+## Phase 1 — App Foundation ✅ **APPROVED 2026-12-09**
+- [x] Welcome · Sign In · Sign Up · Forgot Password screens
+- [x] Root navigation (auth stack + 5 bottom tabs)
+- [x] Home · Friends · Chats · Groups · Profile screens
+- [x] Private conversation screen (mock data)
+- [x] Dark + light + system theme toggle
+
+## Phase 2 — Authentication ✅ **LIVE CHAIN VERIFIED 2026-12-09**
+- [x] Supabase client + AuthProvider (demo-mode fallback)
+- [x] Custom SMTP (Resend) enabled — delivery to Gmail confirmed
+- [x] Email templates → code-style `{{ .Token }}` (Confirm signup, Magic Link, Reset Password)
+- [x] Live OTP round-trip: email → code → verify (`magiclink`/`signup`) → session ✅
+- [x] Signup trigger verified (auto profile row + user_settings)
+- [x] Password set + password login verified (API level)
+- [x] RLS verified on `profiles` (select-own + update-own)
+- [x] Code inputs accept long codes (8-digit codes observed)
+- [~] In-app UX test (sign up / log in via the preview screens) — owner action now!
+- [ ] Login alerts (email on new device)
+- [ ] Multi-account test (2 devices/accounts)
+
+## Phase 3 — Profiles & Friends
+- [ ] Profile view/edit wired to Supabase (avatar, cover, bio, username)
+- [ ] Image upload (crop + EXIF strip)
+- [ ] Username/name search (pg_trgm)
+- [ ] Friend requests (send/accept/reject/cancel)
+- [ ] Mutual friends, remove friend
+- [ ] Block/unblock + report
+- [ ] Privacy settings wired to RLS
+
+## Phase 4 — Private Chat
+- [ ] Conversations list (pin, mute, archive)
+- [ ] Realtime 1:1 messaging (unified conversations model)
+- [ ] Message status (sent/delivered/seen), typing indicator
+- [ ] Reply, edit, delete, copy, reactions
+- [ ] Photo + video sharing (signed uploads)
+- [ ] Voice messages
+- [ ] Message search, chat info, block from chat
+- [ ] Multi-account test
+
+## Phase 5 — Groups
+- [ ] Create group (name, avatar, cover, description, privacy)
+- [ ] Add members by username / invites
+- [ ] Group chat (shared message code path)
+- [ ] Roles: owner / admin / member + permissions
+- [ ] Pinned messages, announcements
+- [ ] Member management (add/remove/promote/demote)
+- [ ] Leave / delete group
+- [ ] Multi-account test → **v1 closed beta**
+
+## Phase 6 — Stories & Feed *(v1.5)*
+- [ ] Story create · viewer · reactions · privacy · 24h auto-expiry
+- [ ] News feed + create post (text/photo/video, location, audience)
+- [ ] Likes, comments, replies, polls
+
+## Phase 7 — Notifications & Admin
+- [ ] Push notifications (Expo Notifications, ID-only payloads)
+- [ ] In-app notification center
+- [ ] Admin web dashboard (stats, users, reports)
+- [ ] Moderation + audit logs
+
+## Phase 8 — Hardening
+- [ ] Security audit (RLS matrix with 2+ test accounts)
+- [ ] Rate limiting verified · performance pass · beta bug fixes
+
+## Phase 9 — Release
+- [ ] Release checklist (`PLAN.md` §23) completed
+- [ ] Android build (API 36), icon, screenshots, store listing
+- [ ] Privacy policy + data safety + content rating
+- [ ] Account deletion (in-app + web page)
+- [ ] Publish!
+
+## Phase 10 — Future
+- [ ] iOS · voice/video calls · web/desktop · advanced features
+
+---
+## Decisions Log
+- 2026-12-09 — Unified conversations model (one `messages` table) accepted
+- 2026-12-09 — TypeScript replaces JavaScript accepted
+- 2026-12-09 — MVP cut list accepted (stories/feed → v1.5, follow → v1.5, moderator → v1.5)
+- 2026-12-09 — Admin panel becomes web dashboard (not in RN app)
+- 2026-12-09 — "New Device Verification" → v1 ships login alerts only
+- 2026-12-09 — **Phase 1 designs APPROVED and locked**
+- 2026-12-09 — App runs demo mode until keys in `.env` (now live)
+- 2026-12-09 — Email codes via `{{ .Token }}`; verify accepts `signup` + `magiclink` types
+- 2026-12-09 — Test account `[REDACTED]` created via API (temp password set — owner should change)
+
+## Blockers / Owner Actions
+- [x] ~~Supabase keys into `.env`~~ ✅ done
+- [x] ~~Custom SMTP + templates~~ ✅ done (Resend)
+- [x] ~~Apply migrations~~ ✅ done
+- [x] ~~GitHub pairing~~ ✅ done (device auth, gh CLI, persistent session)
+- [ ] **Owner: try it in the preview** — Log In with `[REDACTED]` / `[REDACTED]` (or sign up with another email to see the code flow in the UI)
+- [ ] Owner: change the temp password (app → Forgot Password, or keep for dev)
+- [ ] Later: Resend domain verification (needed before real users — `onboarding@resend.dev` only mails your own address)

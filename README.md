@@ -1,56 +1,100 @@
-# Welcome to your Expo app 👋
+<div align="center">
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+# My Group
 
-## Get started
+### Connect. Chat. Belong.
 
-1. Install dependencies
+A modern, secure **social networking, private messaging & community app** —
+Android first, iOS next. Built with React Native + TypeScript + Supabase.
 
-   ```bash
-   npm install
-   ```
+</div>
 
-2. Start the app
+---
 
-   ```bash
-   npx expo start
-   ```
+## ✨ Overview
 
-In the output, you'll find options to open the app in a
+My Group brings the whole social experience into one app: real-time private chat,
+group chats with roles, a friend system, 24-hour stories, a social feed with polls,
+push notifications, deep privacy controls — wrapped in a premium dark-first UI
+(dark navy · electric blue · purple accent).
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+## 🚦 Status
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+| Phase | Feature | State |
+|---|---|---|
+| 0 | Foundation (design system, tooling, DB schema) | ✅ done |
+| 1 | App UI — 11 screens, navigation, themes | ✅ approved |
+| 2 | Authentication — email OTP, login, reset | ✅ live |
+| 3 | Profiles & Friends | 🚧 next |
+| 4 | Private Chat (realtime) | 📋 planned |
+| 5 | Groups (roles: owner/admin/member) | 📋 planned |
+| 6+ | Stories · Feed · Notifications · Admin · Release | 📋 planned |
 
-## Get a fresh project
+## 🛠️ Tech Stack
 
-When you're ready, run:
+| Layer | Technology |
+|---|---|
+| Mobile app | React Native · Expo (SDK 58) |
+| Language | TypeScript (strict) |
+| Routing | Expo Router (file-based) |
+| Backend | Supabase — Postgres · Auth · Storage · Realtime |
+| Email OTP | Custom SMTP (Resend) with `{{ .Token }}` code templates |
+| Push (planned) | Expo Notifications (ID-only payloads) |
+| Builds | EAS Build (target: Android 16 / API 36) |
+
+## 🚀 Getting Started
+
+**Prerequisites:** Node.js ≥ 22.13 LTS recommended · npm · a Supabase project
 
 ```bash
-npm run reset-project
+npm install
+cp .env.example .env      # fill in EXPO_PUBLIC_SUPABASE_URL + EXPO_PUBLIC_SUPABASE_ANON_KEY
+npx expo start            # press a (Android) / i (iOS) / w (web)
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+**Database setup** — run `supabase/SETUP_ALL_IN_ONE.sql` (or `migrations/0001–0003`
+in order) in the Supabase SQL Editor: 12 tables, triggers, helper functions, RLS.
 
-### Other setup steps
+**Email OTP** — enable custom SMTP in Supabase → Auth → Email, and set the
+"Confirm signup", "Magic Link" and "Reset Password" templates to code-style
+`{{ .Token }}` (see `docs/CHAT-LOG.md` for the exact snippets).
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+## 📁 Project Structure
 
-## Learn more
+```
+my-group/
+├── src/app/                # Expo Router routes
+│   ├── (auth)/             # welcome · sign-in · sign-up · forgot-password
+│   └── (main)/             # home · friends · chats · groups · profile · chat/[id]
+├── src/theme/              # design tokens + ThemeProvider (dark/light/system)
+├── src/components/ui/      # Button · Card · Avatar · Input · MessageBubble · …
+├── src/auth/               # AuthProvider — Supabase sessions + OTP flows
+├── src/lib/supabase.ts     # lazy, SSR-safe Supabase client
+├── src/data/mock.ts        # mock data (replaced as phases wire up)
+├── supabase/
+│   ├── migrations/         # 0001 schema · 0002 functions · 0003 RLS
+│   └── SETUP_ALL_IN_ONE.sql
+├── docs/                   # PLAN.md · CHECKLIST.md · CHAT-LOG.md
+└── assets/                 # logo · splash · icons
+```
 
-To learn more about developing your project with Expo, look at the following resources:
+## 🔒 Security
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+- App ships with the **anon (public) key only** — `service_role` never leaves the server
+- **Row Level Security on every table** (messages members-only, blocks gate messaging)
+- Email verification required · passwords hashed by Supabase Auth
+- Media pipeline: EXIF/location stripping · server-validated uploads · rate limiting
 
-## Join the community
+## 🗺️ Roadmap
 
-Join our community of developers creating universal apps.
+Full product plan, living checklist and development history live in `docs/`
+(`PLAN.md` · `CHECKLIST.md` · `CHAT-LOG.md`). Features ship in stages —
+v1 core = auth · profiles · friends · private chat · groups · notifications.
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+## 📄 License
+
+Private — all rights reserved. *(Set a license before any public release.)*
+
+---
+
+**My Group — One App, Many Connections.**
