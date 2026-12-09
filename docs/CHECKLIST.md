@@ -13,8 +13,8 @@
 - [x] Type-check passes · web dev server runs
 - [x] Supabase migrations written (`supabase/migrations/0001–0003` + `SETUP_ALL_IN_ONE.sql`)
 - [x] Supabase migrations **applied** to live project (verified: tables + trigger + RLS live)
-- [ ] GitHub repo + first commit (owner action)
-- [ ] CI: type-check + lint
+- [x] GitHub repo + first commit (owner action) ✅ — https://github.com/Detoxbox1/My-Group-App (private, phase commits pushed)
+- [x] CI: type-check + lint ✅ — GitHub Actions runs both on every push (`.github/workflows/ci.yml`), 0 errors / 0 warnings locally
 
 ## Phase 1 — App Foundation ✅ **APPROVED 2026-12-09**
 - [x] Welcome · Sign In · Sign Up · Forgot Password screens

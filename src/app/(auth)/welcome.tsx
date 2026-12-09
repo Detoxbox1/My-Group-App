@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
 import { Screen } from '@/components/ui/screen';
 import { AppText } from '@/components/ui/text';
-import { gradient, radii, spacing } from '@/theme';
+import { radii, spacing } from '@/theme';
 import { useTheme } from '@/theme/ThemeProvider';
 
 const features = [

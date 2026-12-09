@@ -16,8 +16,7 @@ import {
   sendFriendRequest,
   type UserCard,
 } from '@/lib/friends';
-import { unblockUser } from '@/lib/profiles';
-import { colorForId, initialsOf } from '@/lib/profiles';
+import { colorForId, initialsOf, unblockUser } from '@/lib/profiles';
 import { radii, spacing } from '@/theme';
 import { useTheme } from '@/theme/ThemeProvider';
 import { getSupabase as getSupabaseRaw } from '@/lib/supabase';
@@ -134,19 +133,22 @@ export default function Friends() {
   }, []);
 
   useEffect(() => {
-    load();
+    const t = setTimeout(() => {
+      load();
+    }, 0);
+    return () => clearTimeout(t);
   }, [load]);
 
-  // live search (debounced)
+  // live search (debounced — all setState happens inside the timer callback)
   useEffect(() => {
     const q = query.trim();
-    if (q.length < 2) {
-      setResults([]);
-      setSearching(false);
-      return;
-    }
-    setSearching(true);
     const t = setTimeout(async () => {
+      if (q.length < 2) {
+        setResults([]);
+        setSearching(false);
+        return;
+      }
+      setSearching(true);
       try {
         const r = await searchUsers(q);
         setResults(r);
@@ -155,7 +157,7 @@ export default function Friends() {
       } finally {
         setSearching(false);
       }
-    }, 350);
+    }, q.length < 2 ? 0 : 350);
     return () => clearTimeout(t);
   }, [query]);
 

@@ -24,7 +24,7 @@ import {
   type Relationship,
 } from '@/lib/friends';
 import { blockUser, colorForId, initialsOf, joinedLabel } from '@/lib/profiles';
-import { gradient, radii, spacing } from '@/theme';
+import { gradient, spacing } from '@/theme';
 import { useTheme } from '@/theme/ThemeProvider';
 
 function isOnline(lastSeen: string | null): boolean {
@@ -62,7 +62,6 @@ export default function UserProfile() {
         setLoading(false);
       }
     })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
   async function act(fn: () => Promise<void>, message?: string) {

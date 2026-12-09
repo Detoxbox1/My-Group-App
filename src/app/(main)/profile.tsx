@@ -21,7 +21,7 @@ import {
   initialsOf,
   joinedLabel,
   updateProfile,
-  type Profile,
+  type Profile as ProfileData,
 } from '@/lib/profiles';
 import { gradient, radii, spacing } from '@/theme';
 import { useTheme, type ThemeMode } from '@/theme/ThemeProvider';
@@ -44,7 +44,7 @@ const modes: { key: ThemeMode; label: string; icon: keyof typeof Ionicons.glyphM
 export default function Profile() {
   const { colors, mode, setMode } = useTheme();
   const { demo } = useAuth();
-  const [profile, setProfile] = useState<Profile | null>(null);
+  const [profile, setProfile] = useState<ProfileData | null>(null);
   const [friendCount, setFriendCount] = useState(0);
   const [loadingCover, setLoadingCover] = useState(false);
 

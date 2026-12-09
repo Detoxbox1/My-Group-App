@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { useAuth } from '@/auth/AuthProvider';
+import { Avatar } from '@/components/ui/avatar';
 import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
 import { Screen } from '@/components/ui/screen';
@@ -159,7 +160,12 @@ export default function EditProfile() {
       <View style={{ alignItems: 'center', marginTop: -44 }}>
         <View>
           <View style={{ borderRadius: 999, borderWidth: 4, borderColor: colors.background }}>
-            <AvatarWithImage uri={avatarUrl} name={fullName || 'You'} id={demo ? 'demo' : 'me'} size={88} />
+            <Avatar
+              initials={initialsOf(fullName || 'You')}
+              color={colorForId(demo ? 'demo' : 'me')}
+              uri={avatarUrl}
+              size={88}
+            />
           </View>
           <Pressable
             onPress={() => changeImage('avatar')}
@@ -234,9 +240,4 @@ export default function EditProfile() {
       ) : null}
     </Screen>
   );
-}
-
-function AvatarWithImage({ uri, name, id, size }: { uri: string | null; name: string; id: string; size: number }) {
-  const { Avatar } = require('@/components/ui/avatar') as typeof import('@/components/ui/avatar');
-  return <Avatar initials={initialsOf(name)} color={colorForId(id)} uri={uri} size={size} />;
 }
