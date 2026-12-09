@@ -36,7 +36,7 @@
 - [ ] Login alerts (email on new device)
 - [ ] Multi-account test (2 devices/accounts)
 
-## Phase 3 — Profiles & Friends
+## Phase 3 — Profiles & Friends ✅ *designs APPROVED 2026-12-09 (all 3 screens + light/dark) — BUILDING 3A (profile backbone)*
 - [ ] Profile view/edit wired to Supabase (avatar, cover, bio, username)
 - [ ] Image upload (crop + EXIF strip)
 - [ ] Username/name search (pg_trgm)
@@ -105,8 +105,11 @@
 ## Blockers / Owner Actions
 - [x] ~~Supabase keys into `.env`~~ ✅ done
 - [x] ~~Custom SMTP + templates~~ ✅ done (Resend)
-- [x] ~~Apply migrations~~ ✅ done
-- [x] ~~GitHub pairing~~ ✅ done (device auth, gh CLI, persistent session)
+- [x] ~~Apply migrations~~ ✅ done — 0001–0003 earlier + **0004 & 0005 applied 2026-12-09 via Supabase Management API** (all verified: bucket, 9 RPCs, storage RLS, trgm indexes)
+- [x] ~~GitHub pairing~~ ✅ done (device auth, gh CLI, persistent session) — repo: https://github.com/Detoxbox1/My-Group-App
+- [x] ~~Owner: create GitHub repo~~ ✅ done (private, pushed)
 - [ ] **Owner: try it in the preview** — Log In with `[REDACTED]` / `[REDACTED]` (or sign up with another email to see the code flow in the UI)
-- [ ] Owner: change the temp password (app → Forgot Password, or keep for dev)
+- [ ] Owner: 2-account test of the friends system (Phase 3)
+- [x] ~~Owner: change the temp password~~ ✅ done (old password rejected on login = changed)
+- [x] ~~Owner: decide — keep or revoke the Supabase access token used for migrations~~ ✅ **KEEP** (2026-12-09) — stored at `~/.supabase-pat` (chmod 600, outside all repos); used for all future migrations; revoke anytime at dashboard → Account → Access Tokens
 - [ ] Later: Resend domain verification (needed before real users — `onboarding@resend.dev` only mails your own address)
