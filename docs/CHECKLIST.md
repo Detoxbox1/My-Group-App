@@ -32,18 +32,18 @@
 - [x] Password set + password login verified (API level)
 - [x] RLS verified on `profiles` (select-own + update-own)
 - [x] Code inputs accept long codes (8-digit codes observed)
-- [~] In-app UX test (sign up / log in via the preview screens) — owner action now!
-- [ ] Login alerts (email on new device)
-- [ ] Multi-account test (2 devices/accounts)
+- [x] In-app UX test (sign up / log in via the preview screens) ✅ owner-confirmed 2026-12-09
+- [ ] Login alerts (email on new device) — feature, scheduled Phase 6–7
+- [x] Multi-account test (2 devices/accounts) ✅ owner-confirmed 2026-12-09 (2-account friends test)
 
-## Phase 3 — Profiles & Friends ✅ *designs APPROVED 2026-12-09 (all 3 screens + light/dark) — BUILDING 3A (profile backbone)*
-- [ ] Profile view/edit wired to Supabase (avatar, cover, bio, username)
-- [ ] Image upload (crop + EXIF strip)
-- [ ] Username/name search (pg_trgm)
-- [ ] Friend requests (send/accept/reject/cancel)
-- [ ] Mutual friends, remove friend
-- [ ] Block/unblock + report
-- [ ] Privacy settings wired to RLS
+## Phase 3 — Profiles & Friends ✅ **COMPLETE 2026-12-09** *(designs approved; 3A + 3B built; migrations 0004/0005 applied & verified; owner-tested)*
+- [x] Profile view/edit wired to Supabase (avatar, cover, bio, username) ✅
+- [x] Image upload (crop + EXIF strip) ✅
+- [x] Username/name search (pg_trgm) ✅
+- [x] Friend requests (send/accept/reject/cancel) ✅
+- [x] Mutual friends, remove friend ✅
+- [x] Block/unblock + report ✅
+- [x] Privacy settings wired to RLS ✅
 
 ## Phase 4 — Private Chat
 - [ ] Conversations list (pin, mute, archive)
@@ -108,8 +108,8 @@
 - [x] ~~Apply migrations~~ ✅ done — 0001–0003 earlier + **0004 & 0005 applied 2026-12-09 via Supabase Management API** (all verified: bucket, 9 RPCs, storage RLS, trgm indexes)
 - [x] ~~GitHub pairing~~ ✅ done (device auth, gh CLI, persistent session) — repo: https://github.com/Detoxbox1/My-Group-App
 - [x] ~~Owner: create GitHub repo~~ ✅ done (private, pushed)
-- [ ] **Owner: try it in the preview** — Log In with `[REDACTED]` / `[REDACTED]` (or sign up with another email to see the code flow in the UI)
-- [ ] Owner: 2-account test of the friends system (Phase 3)
+- [x] **Owner: try it in the preview** ✅ done 2026-12-09 (login + theme toggles confirmed)
+- [x] **Owner: 2-account test of the friends system (Phase 3)** ✅ done 2026-12-09
 - [x] ~~Owner: change the temp password~~ ✅ done (old password rejected on login = changed)
 - [x] ~~Owner: decide — keep or revoke the Supabase access token used for migrations~~ ✅ **KEEP** (2026-12-09) — stored at `~/.supabase-pat` (chmod 600, outside all repos); used for all future migrations; revoke anytime at dashboard → Account → Access Tokens
 - [ ] Later: Resend domain verification (needed before real users — `onboarding@resend.dev` only mails your own address)
