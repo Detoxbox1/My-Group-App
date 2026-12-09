@@ -26,12 +26,12 @@ import {
 import { gradient, radii, spacing } from '@/theme';
 import { useTheme, type ThemeMode } from '@/theme/ThemeProvider';
 
-const menu: { icon: keyof typeof Ionicons.glyphMap; label: string }[] = [
+const menu: { icon: keyof typeof Ionicons.glyphMap; label: string; route?: string }[] = [
   { icon: 'person-circle-outline', label: 'Account Settings' },
-  { icon: 'lock-closed-outline', label: 'Privacy Settings' },
+  { icon: 'lock-closed-outline', label: 'Privacy Settings', route: '/(main)/privacy' },
   { icon: 'notifications-outline', label: 'Notification Settings' },
   { icon: 'shield-checkmark-outline', label: 'Security Settings' },
-  { icon: 'ban-outline', label: 'Blocked Users' },
+  { icon: 'ban-outline', label: 'Blocked Users', route: '/(main)/friends?tab=blocked' },
   { icon: 'help-circle-outline', label: 'Help & Support' },
 ];
 
@@ -239,6 +239,7 @@ export default function Profile() {
           {menu.map((m, i) => (
             <Pressable
               key={m.label}
+              onPress={m.route ? () => router.push(m.route as never) : undefined}
               style={{
                 flexDirection: 'row',
                 alignItems: 'center',

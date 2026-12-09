@@ -11,47 +11,71 @@ import { Card } from '@/components/ui/card';
 import { IconButton } from '@/components/ui/icon-button';
 import { Screen } from '@/components/ui/screen';
 import { AppText } from '@/components/ui/text';
-import { blockUser } from '@/lib/profiles';
-import { colorForId, getFriendCount, getProfile, initialsOf, joinedLabel, type Profile } from '@/lib/profiles';
+import {
+  cancelRequest,
+  getProfileCard,
+  getRelationship,
+  mutualFriendsCount,
+  removeFriend,
+  reportUser,
+  respondToRequest,
+  sendFriendRequest,
+  type ProfileCard,
+  type Relationship,
+} from '@/lib/friends';
+import { blockUser, colorForId, initialsOf, joinedLabel } from '@/lib/profiles';
 import { gradient, radii, spacing } from '@/theme';
 import { useTheme } from '@/theme/ThemeProvider';
 
-function isOnline(lastSeen: string): boolean {
+function isOnline(lastSeen: string | null): boolean {
+  if (!lastSeen) return false;
   return Date.now() - new Date(lastSeen).getTime() < 5 * 60 * 1000;
 }
 
 export default function UserProfile() {
   const { colors } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const [profile, setProfile] = useState<Profile | null>(null);
-  const [friendCount, setFriendCount] = useState(0);
+  const [profile, setProfile] = useState<ProfileCard | null>(null);
+  const [relationship, setRelationship] = useState<Relationship>({ state: 'none' });
+  const [mutual, setMutual] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
   const [blocked, setBlocked] = useState(false);
+  const [reported, setReported] = useState(false);
+
+  async function refresh(targetId: string) {
+    const [card, rel] = await Promise.all([getProfileCard(targetId), getRelationship(targetId)]);
+    setProfile(card);
+    setRelationship(rel);
+    if (card) setMutual(await mutualFriendsCount(targetId));
+    return { card, rel };
+  }
 
   useEffect(() => {
     (async () => {
       try {
-        const p = await getProfile(String(id));
-        setProfile(p);
-        if (p) setFriendCount(await getFriendCount(p.id));
+        await refresh(String(id));
       } catch {
         setProfile(null);
       } finally {
         setLoading(false);
       }
     })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
-  async function handleBlock() {
-    if (!profile || blocked) return;
+  async function act(fn: () => Promise<void>, message?: string) {
     setNote('');
+    setBusy(true);
     try {
-      await blockUser(profile.id);
-      setBlocked(true);
-      setNote(`${profile.full_name} is blocked. You can unblock them later in Settings → Blocked Users.`);
+      await fn();
+      await refresh(String(id));
+      if (message) setNote(message);
     } catch (e) {
-      setNote(e instanceof Error ? e.message : 'Could not block right now.');
+      setNote(e instanceof Error ? e.message : 'Something went wrong. Please try again.');
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -74,10 +98,12 @@ export default function UserProfile() {
         <View style={{ alignItems: 'center', marginTop: spacing.xxxl }}>
           <Ionicons name="person-remove-outline" size={48} color={colors.textSecondary} />
           <AppText variant="heading" style={{ marginTop: spacing.lg }}>
-            User not found
+            {blocked ? 'User blocked' : 'User not found'}
           </AppText>
-          <AppText variant="caption" tone="secondary" style={{ marginTop: spacing.sm }}>
-            This profile doesn’t exist or isn’t visible.
+          <AppText variant="caption" tone="secondary" center style={{ marginTop: spacing.sm, maxWidth: 280 }}>
+            {blocked
+              ? 'You blocked this person. Manage them in Friends → Blocked.'
+              : 'This profile doesn’t exist or isn’t visible to you.'}
           </AppText>
         </View>
       </Screen>
@@ -131,11 +157,21 @@ export default function UserProfile() {
               {profile.bio}
             </AppText>
           ) : null}
-          <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: spacing.sm }}>
-            <Ionicons name="calendar-outline" size={13} color={colors.textSecondary} />
-            <AppText variant="tiny" tone="secondary" style={{ marginLeft: 6 }}>
-              {joinedLabel(profile.created_at)}
-            </AppText>
+          <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: spacing.sm, gap: spacing.lg }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <Ionicons name="calendar-outline" size={13} color={colors.textSecondary} />
+              <AppText variant="tiny" tone="secondary" style={{ marginLeft: 6 }}>
+                {joinedLabel(profile.created_at)}
+              </AppText>
+            </View>
+            {mutual > 0 ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <Ionicons name="people-outline" size={13} color={colors.textSecondary} />
+                <AppText variant="tiny" tone="secondary" style={{ marginLeft: 6 }}>
+                  {mutual} mutual {mutual === 1 ? 'friend' : 'friends'}
+                </AppText>
+              </View>
+            ) : null}
           </View>
         </View>
 
@@ -143,41 +179,94 @@ export default function UserProfile() {
         <Card style={{ flexDirection: 'row', marginTop: spacing.xl }}>
           <View style={{ flex: 1, alignItems: 'center' }}>
             <AppText variant="heading" tone="primary">
-              {friendCount}
-            </AppText>
-            <AppText variant="tiny" tone="secondary">
-              Friends
-            </AppText>
-          </View>
-          <View style={{ flex: 1, alignItems: 'center', borderLeftWidth: 1, borderLeftColor: colors.border }}>
-            <AppText variant="heading" tone="primary">
               {isOnline(profile.last_seen_at) ? 'Online' : 'Offline'}
             </AppText>
             <AppText variant="tiny" tone="secondary">
               Status
             </AppText>
           </View>
+          <View style={{ flex: 1, alignItems: 'center', borderLeftWidth: 1, borderLeftColor: colors.border }}>
+            <AppText variant="heading" tone="primary">
+              {relationship.state === 'friends' ? 'Friends' : mutual > 0 ? `${mutual} Mutual` : '—'}
+            </AppText>
+            <AppText variant="tiny" tone="secondary">
+              Connection
+            </AppText>
+          </View>
         </Card>
 
-        {/* Actions */}
+        {/* Actions — relationship-aware */}
         <View style={{ flexDirection: 'row', gap: spacing.md, marginTop: spacing.lg }}>
-          <View style={{ flex: 1 }}>
-            <Button
-              label="Message"
-              icon="chatbubble-outline"
-              small
-              onPress={() => setNote('Private chat lands in Phase 4 — very soon!')}
-            />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Button
-              label="Unfriend"
-              icon="person-remove-outline"
-              variant="secondary"
-              small
-              onPress={() => setNote('The friends system arrives in Phase 3B — this will work then.')}
-            />
-          </View>
+          {relationship.state === 'friends' ? (
+            <>
+              <View style={{ flex: 1 }}>
+                <Button
+                  label="Message"
+                  icon="chatbubble-outline"
+                  small
+                  disabled={busy}
+                  onPress={() => setNote('Private chat lands in Phase 4 — very soon!')}
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Button
+                  label="Unfriend"
+                  icon="person-remove-outline"
+                  variant="secondary"
+                  small
+                  disabled={busy}
+                  onPress={() => act(() => removeFriend(profile.id), 'Friend removed.')}
+                />
+              </View>
+            </>
+          ) : relationship.state === 'outgoing' ? (
+            <View style={{ flex: 1 }}>
+              <Button
+                label="Cancel friend request"
+                icon="close-circle-outline"
+                variant="secondary"
+                small
+                disabled={busy}
+                onPress={() => act(() => cancelRequest(relationship.requestId), 'Request cancelled.')}
+              />
+            </View>
+          ) : relationship.state === 'incoming' ? (
+            <>
+              <View style={{ flex: 1 }}>
+                <Button
+                  label="Accept"
+                  icon="checkmark-circle-outline"
+                  small
+                  disabled={busy}
+                  onPress={() => act(() => respondToRequest(relationship.requestId, true), 'You are now friends!')}
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Button
+                  label="Decline"
+                  icon="close-circle-outline"
+                  variant="secondary"
+                  small
+                  disabled={busy}
+                  onPress={() => act(() => respondToRequest(relationship.requestId, false), 'Request declined.')}
+                />
+              </View>
+            </>
+          ) : relationship.state === 'blocked_by_me' ? (
+            <View style={{ flex: 1 }}>
+              <Button label="Unblock" icon="lock-open-outline" variant="secondary" small disabled={busy} onPress={() => setNote('Manage blocks in Friends → Blocked.')} />
+            </View>
+          ) : (
+            <View style={{ flex: 1 }}>
+              <Button
+                label="Add Friend"
+                icon="person-add-outline"
+                small
+                disabled={busy}
+                onPress={() => act(() => sendFriendRequest(profile.id).then(() => undefined), 'Friend request sent!')}
+              />
+            </View>
+          )}
         </View>
 
         {note ? (
@@ -186,18 +275,35 @@ export default function UserProfile() {
           </AppText>
         ) : null}
 
-        {/* Block */}
-        {!blocked ? (
-          <Pressable onPress={handleBlock} style={{ alignSelf: 'center', marginTop: spacing.xxl, padding: spacing.sm }}>
-            <AppText variant="caption" tone="danger">
-              Block user
-            </AppText>
-          </Pressable>
-        ) : (
-          <AppText variant="caption" tone="danger" center style={{ marginTop: spacing.xxl }}>
-            User blocked.
-          </AppText>
-        )}
+        {/* Block / Report */}
+        {relationship.state !== 'blocked_by_me' && !blocked ? (
+          <View style={{ flexDirection: 'row', justifyContent: 'center', gap: spacing.xxl, marginTop: spacing.xxl }}>
+            <Pressable
+              onPress={() =>
+                act(async () => {
+                  await blockUser(profile.id);
+                  setBlocked(true);
+                }, `${profile.full_name} is blocked.`)
+              }
+              style={{ padding: spacing.sm }}>
+              <AppText variant="caption" tone="danger">
+                Block user
+              </AppText>
+            </Pressable>
+            <Pressable
+              onPress={() =>
+                act(async () => {
+                  await reportUser(profile.id, 'inappropriate', 'Reported from user profile.');
+                  setReported(true);
+                }, 'Report sent. Our team will review it.')
+              }
+              style={{ padding: spacing.sm }}>
+              <AppText variant="caption" tone={reported ? 'secondary' : 'danger'}>
+                {reported ? 'Reported ✓' : 'Report user'}
+              </AppText>
+            </Pressable>
+          </View>
+        ) : null}
       </View>
     </Screen>
   );
