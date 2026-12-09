@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { View, type ViewStyle } from 'react-native';
 
 import { useTheme } from '@/theme/ThemeProvider';
@@ -7,34 +8,49 @@ import { AppText } from './text';
 interface AvatarProps {
   initials: string;
   color: string;
+  uri?: string | null;
   size?: number;
   online?: boolean;
   ring?: boolean;
   style?: ViewStyle;
 }
 
-export function Avatar({ initials, color, size = 48, online, ring, style }: AvatarProps) {
+export function Avatar({ initials, color, uri, size = 48, online, ring, style }: AvatarProps) {
   const { colors } = useTheme();
   return (
     <View style={[{ width: size, height: size }, style]}>
-      <View
-        style={{
-          width: size,
-          height: size,
-          borderRadius: size / 2,
-          backgroundColor: color,
-          alignItems: 'center',
-          justifyContent: 'center',
-          borderWidth: ring ? 2.5 : 0,
-          borderColor: colors.primary,
-        }}>
-        <AppText
-          variant="bodyBold"
-          tone="white"
-          style={{ fontSize: size * 0.36, fontWeight: '700' }}>
-          {initials}
-        </AppText>
-      </View>
+      {uri ? (
+        <Image
+          source={{ uri }}
+          style={{
+            width: size,
+            height: size,
+            borderRadius: size / 2,
+            borderWidth: ring ? 2.5 : 0,
+            borderColor: colors.primary,
+          }}
+          contentFit="cover"
+        />
+      ) : (
+        <View
+          style={{
+            width: size,
+            height: size,
+            borderRadius: size / 2,
+            backgroundColor: color,
+            alignItems: 'center',
+            justifyContent: 'center',
+            borderWidth: ring ? 2.5 : 0,
+            borderColor: colors.primary,
+          }}>
+          <AppText
+            variant="bodyBold"
+            tone="white"
+            style={{ fontSize: size * 0.36, fontWeight: '700' }}>
+            {initials}
+          </AppText>
+        </View>
+      )}
       {online ? (
         <View
           style={{

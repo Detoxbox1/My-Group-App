@@ -1,7 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { router } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { ActivityIndicator, Pressable, Share, View } from 'react-native';
 
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -9,7 +11,18 @@ import { Card } from '@/components/ui/card';
 import { Screen } from '@/components/ui/screen';
 import { SectionHeader } from '@/components/ui/section-header';
 import { AppText } from '@/components/ui/text';
+import { useAuth } from '@/auth/AuthProvider';
 import { me } from '@/data/mock';
+import { pickImage, uploadProfileImage } from '@/lib/media';
+import {
+  colorForId,
+  getFriendCount,
+  getMyProfile,
+  initialsOf,
+  joinedLabel,
+  updateProfile,
+  type Profile,
+} from '@/lib/profiles';
 import { gradient, radii, spacing } from '@/theme';
 import { useTheme, type ThemeMode } from '@/theme/ThemeProvider';
 
@@ -30,16 +43,68 @@ const modes: { key: ThemeMode; label: string; icon: keyof typeof Ionicons.glyphM
 
 export default function Profile() {
   const { colors, mode, setMode } = useTheme();
+  const { demo } = useAuth();
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [friendCount, setFriendCount] = useState(0);
+  const [loadingCover, setLoadingCover] = useState(false);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (demo) return;
+      let alive = true;
+      (async () => {
+        try {
+          const p = await getMyProfile();
+          if (!alive) return;
+          setProfile(p);
+          if (p) {
+            const n = await getFriendCount(p.id);
+            if (alive) setFriendCount(n);
+          }
+        } catch {
+          /* keep last known data */
+        }
+      })();
+      return () => {
+        alive = false;
+      };
+    }, [demo])
+  );
+
+  async function changeCover() {
+    try {
+      const picked = await pickImage();
+      if (!picked) return;
+      setLoadingCover(true);
+      const url = await uploadProfileImage('cover', picked);
+      await updateProfile({ cover_url: url });
+      setProfile((p) => (p ? { ...p, cover_url: url } : p));
+    } catch {
+      /* silent — cover stays as-is */
+    } finally {
+      setLoadingCover(false);
+    }
+  }
+
+  const name = profile?.full_name ?? (demo ? me.name : '…');
+  const username = profile?.username ?? (demo ? me.username : '…');
+  const bio = profile?.bio || (demo ? 'Building My Group — one app, many connections. 🚀' : 'No bio yet — tap Edit Profile to add one.');
+  const joined = profile ? joinedLabel(profile.created_at) : demo ? 'Joined December 2026' : '';
+
   return (
     <Screen scroll padded={false}>
       {/* Cover */}
       <LinearGradient
-        colors={[...gradient.brand]}
+        colors={profile?.cover_url ? ['transparent', 'transparent'] : [...gradient.brand]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={{ height: 130, paddingTop: spacing.lg }}>
+        {profile?.cover_url ? (
+          <Image source={{ uri: profile.cover_url }} style={{ width: '100%', height: 130, position: 'absolute' }} contentFit="cover" />
+        ) : null}
         <View style={{ flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: spacing.xl }}>
           <Pressable
+            onPress={changeCover}
             style={{
               width: 38,
               height: 38,
@@ -48,7 +113,11 @@ export default function Profile() {
               alignItems: 'center',
               justifyContent: 'center',
             }}>
-            <Ionicons name="camera-outline" size={18} color="#FFFFFF" />
+            {loadingCover ? (
+              <ActivityIndicator size="small" color="#FFFFFF" />
+            ) : (
+              <Ionicons name="camera-outline" size={18} color="#FFFFFF" />
+            )}
           </Pressable>
         </View>
       </LinearGradient>
@@ -62,21 +131,27 @@ export default function Profile() {
               borderWidth: 4,
               borderColor: colors.background,
             }}>
-            <Avatar initials={me.initials} color={me.color} size={88} online />
+            <Avatar
+              initials={demo ? me.initials : initialsOf(name)}
+              color={demo ? me.color : colorForId(profile?.id ?? 'me')}
+              uri={profile?.avatar_url}
+              size={88}
+              online
+            />
           </View>
           <AppText variant="heading" style={{ marginTop: spacing.md }}>
-            {me.name}
+            {name}
           </AppText>
           <AppText variant="caption" tone="secondary">
-            @{me.username}
+            @{username}
           </AppText>
           <AppText variant="caption" center style={{ marginTop: spacing.sm, maxWidth: 320 }}>
-            Building My Group — one app, many connections. 🚀
+            {bio}
           </AppText>
           <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: spacing.sm }}>
             <Ionicons name="calendar-outline" size={13} color={colors.textSecondary} />
             <AppText variant="tiny" tone="secondary" style={{ marginLeft: 6 }}>
-              Joined December 2026
+              {joined}
             </AppText>
           </View>
         </View>
@@ -84,9 +159,9 @@ export default function Profile() {
         {/* Stats */}
         <Card style={{ flexDirection: 'row', marginTop: spacing.xl }}>
           {[
-            { label: 'Friends', value: '128' },
-            { label: 'Groups', value: '6' },
-            { label: 'Posts', value: '24' },
+            { label: 'Friends', value: demo ? '128' : String(friendCount) },
+            { label: 'Groups', value: '—' },
+            { label: 'Posts', value: '—' },
           ].map((s, i) => (
             <View key={s.label} style={{ flex: 1, alignItems: 'center', borderRightWidth: i < 2 ? 1 : 0, borderRightColor: colors.border }}>
               <AppText variant="heading" tone="primary">
@@ -102,10 +177,22 @@ export default function Profile() {
         {/* Actions */}
         <View style={{ flexDirection: 'row', gap: spacing.md, marginTop: spacing.lg }}>
           <View style={{ flex: 1 }}>
-            <Button label="Edit Profile" icon="create-outline" small />
+            <Button label="Edit Profile" icon="create-outline" small onPress={() => router.push('/(main)/edit-profile')} />
           </View>
           <View style={{ flex: 1 }}>
-            <Button label="Share Profile" icon="share-social-outline" variant="secondary" small />
+            <Button
+              label="Share Profile"
+              icon="share-social-outline"
+              variant="secondary"
+              small
+              onPress={async () => {
+                try {
+                  await Share.share({ message: `My Group — @${username} · Connect. Chat. Belong.` });
+                } catch {
+                  /* sharing dismissed */
+                }
+              }}
+            />
           </View>
         </View>
 

@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
+import { IconButton } from '@/components/ui/icon-button';
 import { Screen } from '@/components/ui/screen';
 import { AppText } from '@/components/ui/text';
 import { gradient, radii, spacing } from '@/theme';
@@ -20,6 +21,15 @@ export default function Welcome() {
   const { colors } = useTheme();
   return (
     <Screen scroll>
+      {/* Top bar */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: spacing.lg }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+          <Image source={require('@/assets/images/logo.png')} style={{ width: 28, height: 28, borderRadius: radii.sm }} contentFit="cover" />
+          <AppText variant="subtitle">My Group</AppText>
+        </View>
+        <IconButton icon="settings-outline" onPress={() => router.push('/(auth)/settings')} />
+      </View>
+
       {/* Hero */}
       <View style={{ borderRadius: radii.xl, overflow: 'hidden', marginTop: spacing.lg }}>
         <Image

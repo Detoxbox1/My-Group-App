@@ -13,7 +13,7 @@ interface InputProps extends TextInputProps {
   password?: boolean;
 }
 
-export function Input({ label, icon, password, style, ...rest }: InputProps) {
+export function Input({ label, icon, password, multiline, style, ...rest }: InputProps) {
   const { colors } = useTheme();
   const [hidden, setHidden] = useState(true);
   return (
@@ -26,20 +26,23 @@ export function Input({ label, icon, password, style, ...rest }: InputProps) {
       <View
         style={{
           flexDirection: 'row',
-          alignItems: 'center',
+          alignItems: multiline ? 'flex-start' : 'center',
           backgroundColor: colors.inputBg,
           borderRadius: radii.md,
           borderWidth: 1,
           borderColor: colors.border,
           paddingHorizontal: spacing.lg,
-          height: 52,
+          paddingVertical: multiline ? spacing.md : 0,
+          height: multiline ? 110 : 52,
         }}>
-        {icon ? <Ionicons name={icon} size={19} color={colors.textSecondary} style={{ marginRight: spacing.md }} /> : null}
+        {icon ? <Ionicons name={icon} size={19} color={colors.textSecondary} style={{ marginRight: spacing.md, marginTop: multiline ? 2 : 0 }} /> : null}
         <TextInput
           placeholderTextColor={colors.textSecondary}
           secureTextEntry={password && hidden}
+          multiline={multiline}
+          textAlignVertical={multiline ? 'top' : undefined}
           style={[
-            { flex: 1, color: colors.text, fontSize: typography.body.fontSize, height: '100%' },
+            { flex: 1, color: colors.text, fontSize: typography.body.fontSize, height: multiline ? 84 : '100%' },
             style,
           ]}
           {...rest}
