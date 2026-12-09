@@ -1,0 +1,89 @@
+import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
+
+import { gradient, radii, spacing } from '@/theme';
+import { useTheme } from '@/theme/ThemeProvider';
+
+import { AppText } from './text';
+
+type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
+
+interface ButtonProps {
+  label: string;
+  onPress?: () => void;
+  variant?: Variant;
+  icon?: keyof typeof Ionicons.glyphMap;
+  disabled?: boolean;
+  small?: boolean;
+  style?: ViewStyle;
+}
+
+export function Button({ label, onPress, variant = 'primary', icon, disabled, small, style }: ButtonProps) {
+  const { colors } = useTheme();
+  const height = small ? 40 : 52;
+
+  const content = (
+    <View style={styles.row}>
+      {icon ? (
+        <Ionicons
+          name={icon}
+          size={small ? 16 : 19}
+          color={variant === 'ghost' || variant === 'secondary' ? colors.primary : '#FFFFFF'}
+          style={styles.icon}
+        />
+      ) : null}
+      <AppText variant={small ? 'bodyBold' : 'subtitle'} tone={variant === 'ghost' || variant === 'secondary' ? 'primary' : 'white'}>
+        {label}
+      </AppText>
+    </View>
+  );
+
+  const base: ViewStyle = {
+    height,
+    borderRadius: radii.pill,
+    opacity: disabled ? 0.5 : 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: spacing.xl,
+    ...(style ?? {}),
+  };
+
+  if (variant === 'primary') {
+    return (
+      <Pressable onPress={disabled ? undefined : onPress}>
+        <LinearGradient
+          colors={[...gradient.brand]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={base}>
+          {content}
+        </LinearGradient>
+      </Pressable>
+    );
+  }
+
+  const variantStyle: ViewStyle =
+    variant === 'secondary'
+      ? { backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.border }
+      : variant === 'danger'
+        ? { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.danger }
+        : { backgroundColor: 'transparent' };
+
+  return (
+    <Pressable onPress={disabled ? undefined : onPress} style={[base, variantStyle]}>
+      {variant === 'danger' ? (
+        <AppText variant={small ? 'bodyBold' : 'subtitle'} tone="danger">
+          {label}
+        </AppText>
+      ) : (
+        content
+      )}
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center' },
+  icon: { marginRight: spacing.sm },
+});
