@@ -69,7 +69,7 @@ export default function NewChat() {
             Add friends first (Friends tab → search → Add), then chat with them here.
           </AppText>
           <Pressable
-            onPress={() => router.push('/(main)/friends')}
+            onPress={() => router.push('/friends')}
             style={{
               marginTop: spacing.xl,
               paddingHorizontal: spacing.xl,

@@ -98,7 +98,7 @@ export default function Verify() {
           password: p?.password ?? '',
         });
         clearPendingSignup();
-        router.replace('/(main)/home');
+        router.replace('/home');
       } else {
         if (newPassword.length < 8 || newPassword.length > 20) {
           setError('Password must be 8–20 characters.');

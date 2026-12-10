@@ -55,7 +55,7 @@ export default function SignIn() {
         return;
       }
       await signIn(email.trim(), password);
-      router.replace('/(main)/home');
+      router.replace('/home');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Login failed. Please try again.');
     } finally {

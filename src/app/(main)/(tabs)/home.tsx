@@ -101,7 +101,7 @@ export default function Home() {
     <Screen scroll>
       {/* Header */}
       <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: spacing.lg }}>
-        <Pressable style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }} onPress={() => router.push('/(main)/profile')}>
+        <Pressable style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }} onPress={() => router.push('/profile')}>
           <Avatar
             initials={initialsOf(me?.full_name ?? 'My Group')}
             color={colorForId(me?.id ?? 'me')}
@@ -128,7 +128,7 @@ export default function Home() {
           }
           style={{ marginRight: spacing.md }}
         />
-        <IconButton icon="settings-outline" onPress={() => router.push('/(main)/profile')} />
+        <IconButton icon="settings-outline" onPress={() => router.push('/profile')} />
       </View>
 
       {/* Quick actions */}
@@ -136,7 +136,7 @@ export default function Home() {
         {(
           [
             { icon: 'chatbubble-ellipses', title: 'New Chat', sub: 'Message a friend', go: '/(main)/new-chat' },
-            { icon: 'people-circle', title: 'Create Group', sub: 'Start a conversation', go: '/(main)/groups' },
+            { icon: 'people-circle', title: 'Create Group', sub: 'Start a conversation', go: '/groups' },
           ] as const
         ).map((a) => (
           <Pressable key={a.title} style={{ flex: 1 }} onPress={() => router.push(a.go)}>
@@ -193,7 +193,7 @@ export default function Home() {
       <SectionHeader
         title="Friend Requests"
         actionLabel="See all"
-        onAction={() => router.push({ pathname: '/(main)/friends', params: { tab: 'requests' } })}
+        onAction={() => router.push({ pathname: '/friends', params: { tab: 'requests' } })}
       />
       <View style={{ gap: spacing.sm }}>
         {requests.length === 0 ? (
@@ -229,7 +229,7 @@ export default function Home() {
       </View>
 
       {/* Recent chats — real */}
-      <SectionHeader title="Recent Chats" actionLabel="See all" onAction={() => router.push('/(main)/chats')} />
+      <SectionHeader title="Recent Chats" actionLabel="See all" onAction={() => router.push('/chats')} />
       <View style={{ gap: spacing.xs }}>
         {convs.length === 0 ? (
           <AppText variant="caption" tone="secondary">
