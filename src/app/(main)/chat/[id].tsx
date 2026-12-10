@@ -31,12 +31,19 @@ export default function ChatRoom() {
   const [otherReadAt, setOtherReadAt] = useState<string | null>(null);
   const [typingName, setTypingName] = useState('');
   const [note, setNote] = useState('');
+  const [mounted, setMounted] = useState(false);
   const lastTypingSent = useRef(0);
   const typingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const name = params.name ? String(params.name) : 'Chat';
   const avatar = params.avatar ? String(params.avatar) : null;
   const lastSeen = params.lastSeen ? String(params.lastSeen) : null;
+  // Date.now() must not run during SSR/first render (hydration mismatch) — gate it.
+  const online = mounted && isOnline(lastSeen);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   // ---- initial load + identity ----
   useEffect(() => {
@@ -296,13 +303,13 @@ export default function ChatRoom() {
           <Pressable onPress={() => router.back()} hitSlop={8}>
             <Ionicons name="arrow-back" size={22} color={colors.text} />
           </Pressable>
-          <Avatar initials={name.slice(0, 2).toUpperCase()} color={colors.primary} uri={avatar} size={40} online={isOnline(lastSeen)} />
+          <Avatar initials={name.slice(0, 2).toUpperCase()} color={colors.primary} uri={avatar} size={40} online={online} />
           <View style={{ flex: 1 }}>
             <AppText variant="bodyBold" numberOfLines={1}>
               {name}
             </AppText>
             <AppText variant="tiny" tone={typingName ? 'primary' : 'secondary'}>
-              {typingName ? `${typingName.split(' ')[0]} is typing…` : isOnline(lastSeen) ? 'online' : ''}
+              {typingName ? `${typingName.split(' ')[0]} is typing…` : online ? 'online' : ''}
             </AppText>
           </View>
           <Pressable hitSlop={8} onPress={() => setNote('Voice & video calls arrive later — stay tuned!')}>
