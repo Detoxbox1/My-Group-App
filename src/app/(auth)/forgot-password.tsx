@@ -14,52 +14,23 @@ import { useTheme } from '@/theme/ThemeProvider';
 
 export default function ForgotPassword() {
   const { colors } = useTheme();
-  const { sendEmailOtp, resetPassword, demo } = useAuth();
+  const { sendEmailOtp, demo } = useAuth();
   const [email, setEmail] = useState('');
-  const [code, setCode] = useState('');
-  const [newPassword, setNewPassword] = useState('');
-  const [confirm, setConfirm] = useState('');
   const [busy, setBusy] = useState(false);
-  const [codeSent, setCodeSent] = useState(false);
   const [error, setError] = useState('');
 
   async function handleSendCode() {
     setError('');
-    if (!email.trim()) {
-      setError('Enter your email address first.');
+    if (!demo && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setError('Enter a valid email address first.');
       return;
     }
     setBusy(true);
     try {
       await sendEmailOtp(email.trim(), false);
-      setCodeSent(true);
+      router.push({ pathname: '/(auth)/verify', params: { email: email.trim(), flow: 'reset' } });
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not send the code.');
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handleChange() {
-    setError('');
-    if (newPassword.length < 8 || newPassword.length > 20) {
-      setError('Password must be 8–20 characters.');
-      return;
-    }
-    if (newPassword !== confirm) {
-      setError('Passwords do not match.');
-      return;
-    }
-    if (!demo && (!code || !email.trim())) {
-      setError('Enter the verification code from your email.');
-      return;
-    }
-    setBusy(true);
-    try {
-      await resetPassword(email.trim(), code.trim(), newPassword);
-      router.replace('/(auth)/sign-in');
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not change the password.');
     } finally {
       setBusy(false);
     }
@@ -75,12 +46,12 @@ export default function ForgotPassword() {
         Reset password
       </AppText>
       <AppText variant="body" tone="secondary" style={{ marginTop: spacing.sm, marginBottom: spacing.xl }}>
-        We&apos;ll email you a 6-digit code to verify it&apos;s you
+        We&apos;ll email you an 8-digit code to verify it&apos;s you
       </AppText>
 
       <Card style={{ marginBottom: spacing.xl }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: spacing.lg }}>
-          {['1  Email', '2  Code', '3  New password'].map((s, i) => (
+          {['1  Email', '2  Verify', '3  New password'].map((s, i) => (
             <View key={s} style={{ flexDirection: 'row', alignItems: 'center' }}>
               <View
                 style={{
@@ -109,38 +80,6 @@ export default function ForgotPassword() {
           value={email}
           onChangeText={setEmail}
         />
-        <View style={{ flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start' }}>
-          <View style={{ flex: 1 }}>
-            <Input
-              label="Verification Code"
-              icon="shield-checkmark"
-              placeholder="Code from email"
-              keyboardType="number-pad"
-              maxLength={10}
-              value={code}
-              onChangeText={setCode}
-            />
-          </View>
-          <View style={{ marginTop: 26 }}>
-            <Button label={codeSent ? 'Resend' : 'Send Code'} small variant="secondary" disabled={busy} onPress={handleSendCode} />
-          </View>
-        </View>
-        <Input
-          label="New Password"
-          icon="lock-closed"
-          placeholder="New password"
-          password
-          value={newPassword}
-          onChangeText={setNewPassword}
-        />
-        <Input
-          label="Confirm New Password"
-          icon="lock-closed"
-          placeholder="Repeat new password"
-          password
-          value={confirm}
-          onChangeText={setConfirm}
-        />
       </Card>
 
       {error ? (
@@ -149,7 +88,7 @@ export default function ForgotPassword() {
         </AppText>
       ) : null}
 
-      <Button label={busy ? 'Please wait…' : 'Change Password'} icon="key" disabled={busy} onPress={handleChange} />
+      <Button label={busy ? 'Sending code…' : 'Send Verification Code'} icon="shield-checkmark" disabled={busy} onPress={handleSendCode} />
     </Screen>
   );
 }

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { useAuth } from '@/auth/AuthProvider';
+import { setPendingSignup } from '@/auth/pending';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
@@ -16,17 +17,15 @@ const steps = ['Email', 'Verify', 'Profile'];
 
 export default function SignUp() {
   const { colors } = useTheme();
-  const { sendEmailOtp, createAccount, demo } = useAuth();
+  const { sendEmailOtp, demo } = useAuth();
 
   const [email, setEmail] = useState('');
-  const [code, setCode] = useState('');
   const [fullName, setFullName] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [codeSent, setCodeSent] = useState(false);
   const [error, setError] = useState('');
 
   const rules = [
@@ -36,26 +35,16 @@ export default function SignUp() {
     { label: 'Passwords match', ok: password.length > 0 && password === confirm },
   ];
 
-  async function handleSendCode() {
+  async function handleContinue() {
     setError('');
-    if (!email.trim()) {
-      setError('Enter your email address first.');
+    if (!demo && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setError('Enter a valid email address first.');
       return;
     }
-    setBusy(true);
-    try {
-      await sendEmailOtp(email.trim(), true);
-      setCodeSent(true);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not send the code.');
-    } finally {
-      setBusy(false);
+    if (!demo && (!fullName.trim() || !username.trim())) {
+      setError('Fill in your name and a username.');
+      return;
     }
-  }
-
-  async function handleCreate() {
-    setError('');
-    if (!agreed) return;
     if (password.length < 8 || password.length > 20) {
       setError('Password must be 8–20 characters.');
       return;
@@ -64,22 +53,18 @@ export default function SignUp() {
       setError('Passwords do not match.');
       return;
     }
-    if (!demo && (!code || !fullName.trim() || !username.trim())) {
-      setError('Fill in the verification code, your name and a username.');
-      return;
-    }
     setBusy(true);
     try {
-      await createAccount({
+      await sendEmailOtp(email.trim(), true);
+      setPendingSignup({
         email: email.trim(),
-        code: code.trim(),
         fullName: fullName.trim(),
         username: username.trim().toLowerCase(),
         password,
       });
-      router.replace('/(main)/home');
+      router.push({ pathname: '/(auth)/verify', params: { email: email.trim(), flow: 'signup' } });
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not create the account.');
+      setError(e instanceof Error ? e.message : 'Could not send the code.');
     } finally {
       setBusy(false);
     }
@@ -129,23 +114,6 @@ export default function SignUp() {
         value={email}
         onChangeText={setEmail}
       />
-      <View style={{ flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start' }}>
-        <View style={{ flex: 1 }}>
-          <Input
-            label="6-Digit Verification Code"
-            icon="shield-checkmark"
-            placeholder="Code from email"
-            keyboardType="number-pad"
-            maxLength={10}
-            value={code}
-            onChangeText={setCode}
-          />
-        </View>
-        <View style={{ marginTop: 26 }}>
-          <Button label={codeSent ? 'Resend' : 'Send Code'} small variant="secondary" disabled={busy} onPress={handleSendCode} />
-        </View>
-      </View>
-
       <Input label="Full Name" icon="person" placeholder="Your full name" value={fullName} onChangeText={setFullName} />
       <Input
         label="Username"
@@ -195,10 +163,10 @@ export default function SignUp() {
       ) : null}
 
       <Button
-        label={busy ? 'Please wait…' : 'Create Account'}
-        icon="person-add"
+        label={busy ? 'Sending code…' : 'Continue to Verify'}
+        icon="mail-unread"
         disabled={!agreed || busy}
-        onPress={handleCreate}
+        onPress={handleContinue}
       />
     </Screen>
   );
