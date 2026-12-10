@@ -191,6 +191,23 @@ export async function deleteMessage(messageId: string): Promise<void> {
   if (error) throw new Error(error.message);
 }
 
+/** Forward a message's content/media into another conversation. */
+export async function forwardMessage(source: MessageRow, targetConversationId: string): Promise<void> {
+  if (source.media_url && (source.media_type === 'image' || source.media_type === 'voice')) {
+    await sendMediaMessage(targetConversationId, {
+      url: source.media_url,
+      type: source.media_type,
+      caption: source.content ?? undefined,
+    });
+    return;
+  }
+  if (source.content) {
+    await sendMessage(targetConversationId, source.content);
+    return;
+  }
+  throw new Error('Nothing to forward in that message.');
+}
+
 /** Toggle my emoji reaction on a message. */
 export async function toggleReaction(messageId: string, emoji: string, remove: boolean): Promise<void> {
   const supabase = getSupabase();

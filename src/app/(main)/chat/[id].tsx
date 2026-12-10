@@ -26,15 +26,19 @@ import {
   fetchMessages,
   formatDay,
   formatTime,
+  forwardMessage,
   isOnline,
+  listConversations,
   markRead,
   sendMediaMessage,
   sendMessage,
   toggleReaction,
+  type ConversationRow,
   type MessageRow,
   type Reaction,
 } from '@/lib/chat';
 import { pickImage, uploadChatImage, uploadVoiceNote } from '@/lib/media';
+import { colorForId, initialsOf } from '@/lib/profiles';
 import { getSupabase as getSupabaseRaw } from '@/lib/supabase';
 import { gradient, radii, spacing } from '@/theme';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -193,6 +197,9 @@ export default function ChatRoom() {
   const [replyTo, setReplyTo] = useState<MessageRow | null>(null);
   const [editing, setEditing] = useState<MessageRow | null>(null);
   const [pickerFor, setPickerFor] = useState<string | null>(null);
+  const [forwardMsg, setForwardMsg] = useState<MessageRow | null>(null);
+  const [forwardList, setForwardList] = useState<ConversationRow[]>([]);
+  const [forwardLoading, setForwardLoading] = useState(false);
   const lastTypingSent = useRef(0);
   const typingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const recTimer = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -530,6 +537,33 @@ export default function ChatRoom() {
     await Clipboard.setStringAsync(m.content);
     setNote('Copied ✓');
     setTimeout(() => setNote(''), 1500);
+  }
+
+  async function openForward(m: MessageRow) {
+    setForwardMsg(m);
+    setForwardLoading(true);
+    setForwardList([]);
+    try {
+      const convs = await listConversations();
+      setForwardList(convs.filter((c) => c.conversation_id !== convId));
+    } catch {
+      setNote('Could not load your chats.');
+    } finally {
+      setForwardLoading(false);
+    }
+  }
+
+  async function doForward(target: ConversationRow) {
+    if (!forwardMsg) return;
+    const label = target.other_full_name ?? target.title ?? 'chat';
+    try {
+      await forwardMessage(forwardMsg, target.conversation_id);
+      setForwardMsg(null);
+      setNote(`Forwarded to ${label} ✓`);
+      setTimeout(() => setNote(''), 2000);
+    } catch (e) {
+      setNote(e instanceof Error ? e.message : 'Could not forward.');
+    }
   }
 
   async function applyReaction(m: MessageRow, emoji: string) {
@@ -1038,6 +1072,16 @@ export default function ChatRoom() {
                     setActionMsg(null);
                   }}
                 />
+                {!actionMsg?.deleted_at ? (
+                  <ActionChip
+                    icon="arrow-redo"
+                    label="Forward"
+                    onPress={() => {
+                      if (actionMsg) openForward(actionMsg);
+                      setActionMsg(null);
+                    }}
+                  />
+                ) : null}
                 {actionMsg?.sender_id === meId && actionMsg?.content && !actionMsg.deleted_at ? (
                   <ActionChip
                     icon="pencil"
@@ -1109,6 +1153,67 @@ export default function ChatRoom() {
                   </Pressable>
                 ))}
               </ScrollView>
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      {/* Forward picker */}
+      <Modal visible={!!forwardMsg} transparent animationType="fade" onRequestClose={() => setForwardMsg(null)}>
+        <Pressable
+          style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center', padding: spacing.xl }}
+          onPress={() => setForwardMsg(null)}>
+          <Pressable onPress={() => {}}>
+            <View
+              style={{
+                width: 320,
+                maxHeight: 460,
+                backgroundColor: colors.surface,
+                borderRadius: radii.xl,
+                borderWidth: 1,
+                borderColor: colors.border,
+                padding: spacing.lg,
+              }}>
+              <AppText variant="bodyBold" style={{ textAlign: 'center', marginBottom: spacing.md }}>
+                Forward to…
+              </AppText>
+              {forwardLoading ? (
+                <AppText variant="caption" tone="secondary" style={{ textAlign: 'center', paddingVertical: spacing.xl }}>
+                  Loading chats…
+                </AppText>
+              ) : (
+                <ScrollView style={{ maxHeight: 360 }}>
+                  {forwardList.length === 0 ? (
+                    <AppText variant="caption" tone="secondary" style={{ textAlign: 'center', paddingVertical: spacing.xl }}>
+                      No other chats yet.
+                    </AppText>
+                  ) : (
+                    forwardList.map((c) => {
+                      const label = c.other_full_name ?? c.title ?? 'Chat';
+                      return (
+                        <Pressable
+                          key={c.conversation_id}
+                          onPress={() => doForward(c)}
+                          style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.md }}>
+                          <Avatar
+                            initials={initialsOf(label)}
+                            color={colorForId(c.other_id ?? c.conversation_id)}
+                            uri={c.other_avatar ?? c.avatar_url}
+                            size={42}
+                          />
+                          <View style={{ flex: 1 }}>
+                            <AppText variant="caption">{label}</AppText>
+                            <AppText variant="tiny" tone="secondary" numberOfLines={1}>
+                              {c.last_message ?? (c.type === 'group' ? 'Group' : 'Chat')}
+                            </AppText>
+                          </View>
+                          <Ionicons name="arrow-redo" size={18} color={colors.primary} />
+                        </Pressable>
+                      );
+                    })
+                  )}
+                </ScrollView>
+              )}
             </View>
           </Pressable>
         </Pressable>
