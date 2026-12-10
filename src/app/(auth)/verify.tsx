@@ -28,7 +28,7 @@ export default function Verify() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [cooldown, setCooldown] = useState(42);
-  const refs = useRef<Array<{ focus: () => void } | null>>([]);
+  const refs = useRef<({ focus: () => void } | null)[]>([]);
 
   useEffect(() => {
     if (cooldown <= 0) return;

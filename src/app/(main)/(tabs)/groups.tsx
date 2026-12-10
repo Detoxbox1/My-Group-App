@@ -89,7 +89,7 @@ export default function Groups() {
       </View>
 
       <View style={{ marginTop: spacing.lg }}>
-        <SearchBar placeholder="Search groups" />
+        <SearchBar placeholder="Search groups" value={query} onChangeText={setQuery} autoCapitalize="none" />
       </View>
 
       {/* Create group CTA */}

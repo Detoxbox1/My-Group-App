@@ -212,7 +212,10 @@ export default function ChatRoom() {
   const online = mounted && isOnline(lastSeen);
 
   useEffect(() => {
-    setMounted(true);
+    const t = setTimeout(() => {
+      setMounted(true);
+    }, 0);
+    return () => clearTimeout(t);
   }, []);
 
   // ---- initial load + identity ----

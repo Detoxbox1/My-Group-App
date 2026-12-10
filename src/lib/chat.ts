@@ -64,7 +64,7 @@ export async function fetchMessages(conversationId: string, before?: string, lim
     lim: limit,
   });
   if (error) throw new Error(error.message);
-  return ((data ?? []) as Array<Record<string, unknown>>).map((m) => ({
+  return ((data ?? []) as Record<string, unknown>[]).map((m) => ({
     ...(m as unknown as MessageRow),
     reactions: Array.isArray(m.reactions) ? (m.reactions as Reaction[]) : [],
   }));

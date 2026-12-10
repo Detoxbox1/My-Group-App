@@ -28,7 +28,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   // device scheme (or the user's choice) once mounted.
   const [mounted, setMounted] = useState(false);
   useEffect(() => {
-    setMounted(true);
+    const t = setTimeout(() => {
+      setMounted(true);
+    }, 0);
+    return () => clearTimeout(t);
   }, []);
 
   const value = useMemo<ThemeContextValue>(() => {

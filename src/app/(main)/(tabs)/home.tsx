@@ -31,7 +31,6 @@ export default function Home() {
   const { colors } = useTheme();
   const [me, setMe] = useState<Profile | null>(null);
   const [convs, setConvs] = useState<ConversationRow[]>([]);
-  const [friends, setFriends] = useState<UserCard[]>([]);
   const [online, setOnline] = useState<UserCard[]>([]);
   const [requests, setRequests] = useState<ReqCard[]>([]);
   const [dialog, setDialog] = useState<{ title: string; message: string } | null>(null);
@@ -49,7 +48,6 @@ export default function Home() {
           ]);
           if (!alive) return;
           setMe(profile);
-          setFriends(friendList);
           setOnline(friendList.filter((f) => isOnline(f.last_seen_at)).slice(0, 6));
           setConvs(conversations.slice(0, 4));
           if (s) {
