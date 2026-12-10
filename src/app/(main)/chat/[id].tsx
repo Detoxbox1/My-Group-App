@@ -207,6 +207,7 @@ export default function ChatRoom() {
 
   const name = params.name ? String(params.name) : 'Chat';
   const avatar = params.avatar ? String(params.avatar) : null;
+  const otherId = params.otherId ? String(params.otherId) : '';
   const lastSeen = params.lastSeen ? String(params.lastSeen) : null;
   // Date.now() must not run during SSR/first render (hydration mismatch) — gate it.
   const online = mounted && isOnline(lastSeen);
@@ -778,15 +779,30 @@ export default function ChatRoom() {
           <Pressable onPress={() => router.back()} hitSlop={8}>
             <Ionicons name="arrow-back" size={22} color={colors.text} />
           </Pressable>
-          <Avatar initials={name.slice(0, 2).toUpperCase()} color={colors.primary} uri={avatar} size={40} online={online} />
-          <View style={{ flex: 1 }}>
-            <AppText variant="bodyBold" numberOfLines={1}>
-              {name}
-            </AppText>
-            <AppText variant="tiny" tone={typingName ? 'primary' : 'secondary'}>
-              {typingName ? `${typingName.split(' ')[0]} is typing…` : online ? 'online' : ''}
-            </AppText>
-          </View>
+          <Pressable
+            style={{ flexDirection: 'row', alignItems: 'center', flex: 1, gap: spacing.md }}
+            onPress={() =>
+              router.push({
+                pathname: '/(main)/chat-info',
+                params: {
+                  id: convId,
+                  name,
+                  avatar: avatar ?? '',
+                  type: otherId ? 'private' : 'group',
+                  otherId: otherId ?? '',
+                },
+              })
+            }>
+            <Avatar initials={name.slice(0, 2).toUpperCase()} color={colors.primary} uri={avatar} size={40} online={online} />
+            <View style={{ flex: 1 }}>
+              <AppText variant="bodyBold" numberOfLines={1}>
+                {name}
+              </AppText>
+              <AppText variant="tiny" tone={typingName ? 'primary' : 'secondary'}>
+                {typingName ? `${typingName.split(' ')[0]} is typing…` : online ? 'online' : ''}
+              </AppText>
+            </View>
+          </Pressable>
           <Pressable
             hitSlop={8}
             onPress={() =>

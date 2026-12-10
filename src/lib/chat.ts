@@ -231,6 +231,82 @@ export async function toggleReaction(messageId: string, emoji: string, remove: b
   }
 }
 
+export interface MediaItem {
+  id: string;
+  media_url: string;
+  media_type: string | null;
+  created_at: string;
+}
+
+export interface GroupMember {
+  user_id: string;
+  role: string;
+  full_name: string | null;
+  username: string | null;
+  avatar_url: string | null;
+  last_seen_at: string | null;
+}
+
+export interface SearchHit {
+  id: string;
+  content: string | null;
+  created_at: string;
+  sender_id: string;
+}
+
+/** Media shared in a conversation (photos + voice notes). */
+export async function listMediaMessages(conversationId: string, limit = 30): Promise<MediaItem[]> {
+  const supabase = getSupabase();
+  const { data, error } = await supabase
+    .from('messages')
+    .select('id, media_url, media_type, created_at')
+    .eq('conversation_id', conversationId)
+    .not('media_url', 'is', null)
+    .is('deleted_at', null)
+    .order('created_at', { ascending: false })
+    .limit(limit);
+  if (error) throw new Error(error.message);
+  return (data ?? []) as MediaItem[];
+}
+
+/** Search message text inside one conversation. */
+export async function searchMessages(conversationId: string, query: string, limit = 25): Promise<SearchHit[]> {
+  const supabase = getSupabase();
+  const q = query.trim();
+  if (!q) return [];
+  const { data, error } = await supabase
+    .from('messages')
+    .select('id, content, created_at, sender_id')
+    .eq('conversation_id', conversationId)
+    .is('deleted_at', null)
+    .ilike('content', `%${q}%`)
+    .order('created_at', { ascending: false })
+    .limit(limit);
+  if (error) throw new Error(error.message);
+  return (data ?? []) as SearchHit[];
+}
+
+/** Members of a group conversation with profile cards. */
+export async function listGroupMembers(conversationId: string): Promise<GroupMember[]> {
+  const supabase = getSupabase();
+  const { data, error } = await supabase
+    .from('conversation_participants')
+    .select('user_id, role, profiles(full_name, username, avatar_url, last_seen_at)')
+    .eq('conversation_id', conversationId);
+  if (error) throw new Error(error.message);
+  return ((data ?? []) as Record<string, unknown>[]).map((row) => {
+    const p = (row.profiles ?? {}) as Record<string, unknown>;
+    return {
+      user_id: String(row.user_id),
+      role: String(row.role ?? 'member'),
+      full_name: (p.full_name as string) ?? null,
+      username: (p.username as string) ?? null,
+      avatar_url: (p.avatar_url as string) ?? null,
+      last_seen_at: (p.last_seen_at as string) ?? null,
+    };
+  });
+}
+
 export function formatTime(iso: string): string {
   return new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 }

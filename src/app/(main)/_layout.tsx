@@ -10,6 +10,7 @@ export default function MainLayout() {
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="chat/[id]" />
+      <Stack.Screen name="chat-info" />
       <Stack.Screen name="new-chat" />
       <Stack.Screen name="edit-profile" />
       <Stack.Screen name="privacy" />
