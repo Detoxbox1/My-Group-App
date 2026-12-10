@@ -45,15 +45,24 @@
 - [x] Block/unblock + report ✅
 - [x] Privacy settings wired to RLS ✅
 
-## Phase 4 — Private Chat
-- [ ] Conversations list (pin, mute, archive)
-- [ ] Realtime 1:1 messaging (unified conversations model)
-- [ ] Message status (sent/delivered/seen), typing indicator
-- [ ] Reply, edit, delete, copy, reactions
-- [ ] Photo + video sharing (signed uploads)
-- [ ] Voice messages
-- [ ] Message search, chat info, block from chat
-- [ ] Multi-account test
+## Phase 4 — Private Chat ✅ *designs APPROVED 2026-12-09 ("all")*
+- [x] Conversations list (pin, mute ✓ — archive = later)
+- [x] Realtime 1:1 messaging (unified conversations model) — 4A
+- [x] Message status (sent/delivered/seen ✓), typing indicator ✓
+- [x] Reply, edit, delete, copy, reactions — 4B (action sheet + live pills)
+- [x] Photo sharing (signed uploads) · **video deferred to Android build** (EXIF strip needs FFmpeg)
+- [x] Voice messages
+- [x] Message search, chat info, block from chat — 4D (DB-enforced, migration 0009)
+- [x] Multi-account test (seeded world 8 accounts + recipe)
+- [x] Verify OTP page (dedicated screen)
+- [x] Placeholder sweep — no dead taps (a6b7d4c)
+- [x] **Playwright QA round 1 (2026-12-10)** — 16/16 flows green; bug found+fixed: Enter-to-send on web composer (8d0595d); dedupe/one-react fixes verified live. Harness: `/home/user/qa/test.mjs` (PART=1/2), report `/home/user/qa/REPORT.md`
+
+## QA & Verification infrastructure (2026-12-10)
+- [x] Playwright harness driving the real app (login → chats → DM actions → chat-info → groups/friends/profile)
+- [x] Production-build QA path: `expo export --platform web` + `npx expo serve` (dev Metro OOMs the 2 GB sandbox)
+- [x] Console-error + failed-request capture (currently 0/0)
+- [ ] Re-run QA after each future feature; keep /home/user/uploads clean (delete qa-*.png after review)
 
 ## Phase 5 — Groups
 - [ ] Create group (name, avatar, cover, description, privacy)
