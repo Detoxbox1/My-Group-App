@@ -760,16 +760,6 @@ export default function ChatRoom() {
             }>
             <Ionicons name="call-outline" size={20} color={colors.textSecondary} />
           </Pressable>
-          <Pressable
-            hitSlop={8}
-            onPress={() =>
-              setDialog({
-                title: 'Voice & video calls',
-                message: 'Calls are planned for v1.5 — right after chat, media, and safety are solid.',
-              })
-            }>
-            <Ionicons name="videocam-outline" size={22} color={colors.textSecondary} />
-          </Pressable>
         </View>
 
         {/* Messages */}
@@ -989,7 +979,7 @@ export default function ChatRoom() {
                 padding: spacing.xl,
                 paddingBottom: spacing.xxxl,
               }}>
-              {/* Quick reactions */}
+              {/* Quick reactions (the one and only react UI) */}
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: spacing.lg, paddingHorizontal: spacing.sm }}>
                 {QUICK_REACTIONS.map((e) => (
                   <Pressable
@@ -1001,6 +991,15 @@ export default function ChatRoom() {
                     <AppText variant="title">{e}</AppText>
                   </Pressable>
                 ))}
+                <Pressable
+                  onPress={() => {
+                    if (actionMsg) setPickerFor(actionMsg.id);
+                    setActionMsg(null);
+                  }}>
+                  <AppText variant="title" tone="secondary">
+                    ＋
+                  </AppText>
+                </Pressable>
               </View>
 
               {/* Preview */}
@@ -1039,16 +1038,6 @@ export default function ChatRoom() {
                     setActionMsg(null);
                   }}
                 />
-                {!actionMsg?.deleted_at ? (
-                  <ActionChip
-                    icon="happy-outline"
-                    label="React"
-                    onPress={() => {
-                      if (actionMsg) setPickerFor(actionMsg.id);
-                      setActionMsg(null);
-                    }}
-                  />
-                ) : null}
                 {actionMsg?.sender_id === meId && actionMsg?.content && !actionMsg.deleted_at ? (
                   <ActionChip
                     icon="pencil"
