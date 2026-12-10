@@ -594,7 +594,7 @@ export default function ChatRoom() {
     const seen = !!otherReadAt && new Date(item.created_at) <= new Date(otherReadAt);
     const pills = summarizeReactions(item.reactions ?? [], meId);
     return (
-      <View>
+      <View testID="message-item">
         {newDay ? (
           <View style={{ alignItems: 'center', marginVertical: spacing.lg }}>
             <View
@@ -990,6 +990,15 @@ export default function ChatRoom() {
                   }}
                   style={{ flex: 1, color: colors.text, fontSize: 15, paddingVertical: spacing.md }}
                   multiline
+                  testID="composer-input"
+                  onKeyPress={(e) => {
+                    // Enter sends (Shift+Enter = newline) — matches web chat UX.
+                    const ke = e.nativeEvent as unknown as { key: string; shiftKey?: boolean };
+                    if (ke.key === 'Enter' && !ke.shiftKey) {
+                      e.preventDefault?.();
+                      if (input.trim()) handleSend();
+                    }
+                  }}
                 />
               </View>
               <Pressable hitSlop={6} disabled={busyMedia} onPress={() => handlePickImage('library')}>
@@ -1004,6 +1013,7 @@ export default function ChatRoom() {
               <Pressable
                 onPress={handleSend}
                 disabled={!input.trim()}
+                testID="send-btn"
                 style={{ opacity: input.trim() ? 1 : 0.45, borderRadius: 22, overflow: 'hidden' }}>
                 <LinearGradient
                   colors={[...gradient.brand]}
@@ -1025,6 +1035,7 @@ export default function ChatRoom() {
           onPress={() => setActionMsg(null)}>
           <Pressable onPress={() => {}}>
             <View
+              testID="action-sheet"
               style={{
                 backgroundColor: colors.surface,
                 borderTopLeftRadius: radii.xl,
