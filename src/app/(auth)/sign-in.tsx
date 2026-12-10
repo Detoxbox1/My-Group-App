@@ -50,6 +50,10 @@ export default function SignIn() {
         setError('Please enter your email and password.');
         return;
       }
+      if (!demo && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+        setError('That’s not an email address — log in with your email (like name@example.com). Usernames can’t be used to log in yet.');
+        return;
+      }
       await signIn(email.trim(), password);
       router.replace('/(main)/home');
     } catch (e) {
