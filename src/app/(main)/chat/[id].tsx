@@ -1039,22 +1039,6 @@ export default function ChatRoom() {
                 </Pressable>
               </View>
 
-              {/* Preview */}
-              <View
-                style={{
-                  backgroundColor: colors.inputBg,
-                  borderRadius: radii.lg,
-                  padding: spacing.lg,
-                  marginBottom: spacing.lg,
-                }}>
-                <AppText variant="tiny" tone="secondary" numberOfLines={2}>
-                  {actionMsg?.deleted_at
-                    ? 'Message deleted'
-                    : actionMsg?.content ??
-                      (actionMsg?.media_type === 'image' ? '📷 Photo' : actionMsg?.media_type === 'voice' ? '🎤 Voice message' : 'Message')}
-                </AppText>
-              </View>
-
               {/* Actions */}
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md }}>
                 {!actionMsg?.deleted_at ? (
