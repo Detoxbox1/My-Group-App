@@ -72,6 +72,7 @@ export default function MainLayout() {
       {/* Hidden routes (not tabs) */}
       <Tabs.Screen name="chat/[id]" options={{ href: null }} />
       <Tabs.Screen name="edit-profile" options={{ href: null }} />
+      <Tabs.Screen name="new-chat" options={{ href: null }} />
       <Tabs.Screen name="privacy" options={{ href: null }} />
       <Tabs.Screen name="user/[id]" options={{ href: null }} />
     </Tabs>
