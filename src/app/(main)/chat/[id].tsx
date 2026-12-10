@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { AudioModule, RecordingPresets, setAudioModeAsync, useAudioPlayer, useAudioRecorder } from 'expo-audio';
+import * as Clipboard from 'expo-clipboard';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ComponentType } from 'react';
@@ -21,6 +22,7 @@ import { Dialog } from '@/components/ui/dialog';
 import { AppText } from '@/components/ui/text';
 import {
   deleteMessage,
+  editMessage,
   fetchMessages,
   formatDay,
   formatTime,
@@ -28,7 +30,9 @@ import {
   markRead,
   sendMediaMessage,
   sendMessage,
+  toggleReaction,
   type MessageRow,
+  type Reaction,
 } from '@/lib/chat';
 import { pickImage, uploadChatImage, uploadVoiceNote } from '@/lib/media';
 import { getSupabase as getSupabaseRaw } from '@/lib/supabase';
@@ -46,7 +50,19 @@ const EMOJI_GROUPS: { label: string; emojis: string[] }[] = [
   { label: '💡', emojis: ['💡', '🔥', '⭐', '🌙', '☀️', '🌈', '💧', '⚡', '🌍', '🏠', '📱', '💻', '📷', '🎧', '⏰', '✅'] },
 ];
 
+const QUICK_REACTIONS = ['❤️', '😂', '👍', '😮', '😢', '🙏', '🔥', '🎉'];
 const MAX_RECORD_SECONDS = 60;
+
+function summarizeReactions(reactions: Reaction[], meId: string) {
+  const map = new Map<string, { emoji: string; count: number; mine: boolean }>();
+  for (const r of reactions) {
+    const e = map.get(r.emoji) ?? { emoji: r.emoji, count: 0, mine: false };
+    e.count += 1;
+    if (r.user_id === meId) e.mine = true;
+    map.set(r.emoji, e);
+  }
+  return [...map.values()];
+}
 
 /** Web playback uses the native <audio> element (full controls). */
 function AudioBubbleWeb({ uri, mine }: { uri: string; mine: boolean }) {
@@ -84,6 +100,12 @@ function AudioBubbleNative({ uri, mine }: { uri: string; mine: boolean }) {
   );
 }
 
+/** Platform-split audio bubble (hooks live in child components). */
+function AudioBubbleWebOnly({ uri, mine }: { uri: string; mine: boolean }) {
+  if (Platform.OS === 'web') return <AudioBubbleWeb uri={uri} mine={mine} />;
+  return <AudioBubbleNative uri={uri} mine={mine} />;
+}
+
 /** Image bubble with a friendly fallback if the file can't load. */
 function ChatImage({ uri, mine }: { uri: string; mine: boolean }) {
   const { colors } = useTheme();
@@ -117,6 +139,38 @@ function ChatImage({ uri, mine }: { uri: string; mine: boolean }) {
   );
 }
 
+function ActionChip({
+  icon,
+  label,
+  onPress,
+  danger,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  label: string;
+  onPress: () => void;
+  danger?: boolean;
+}) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: spacing.sm,
+        backgroundColor: colors.inputBg,
+        borderRadius: radii.lg,
+        paddingVertical: spacing.md,
+        paddingHorizontal: spacing.lg,
+      }}>
+      <Ionicons name={icon} size={19} color={danger ? '#FF5A5F' : colors.primary} />
+      <AppText variant="caption" style={danger ? { color: '#FF5A5F' } : undefined}>
+        {label}
+      </AppText>
+    </Pressable>
+  );
+}
+
 export default function ChatRoom() {
   const { colors } = useTheme();
   const params = useLocalSearchParams();
@@ -135,6 +189,10 @@ export default function ChatRoom() {
   const [busyMedia, setBusyMedia] = useState(false);
   const [recording, setRecording] = useState(false);
   const [recSeconds, setRecSeconds] = useState(0);
+  const [actionMsg, setActionMsg] = useState<MessageRow | null>(null);
+  const [replyTo, setReplyTo] = useState<MessageRow | null>(null);
+  const [editing, setEditing] = useState<MessageRow | null>(null);
+  const [pickerFor, setPickerFor] = useState<string | null>(null);
   const lastTypingSent = useRef(0);
   const typingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const recTimer = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -176,10 +234,30 @@ export default function ChatRoom() {
     };
   }, [convId]);
 
-  // ---- realtime: new messages, read receipts, typing ----
+  // ---- realtime: new/edited messages, reactions, read receipts, typing ----
   useEffect(() => {
     const s = getSupabaseRaw();
     if (!s) return;
+    const mergeReaction = (messageId: string, r: Reaction) =>
+      setMessages((prev) =>
+        prev.map((x) =>
+          x.id === messageId
+            ? {
+                ...x,
+                reactions: [...(x.reactions ?? []).filter((q) => !(q.emoji === r.emoji && q.user_id === r.user_id)), r],
+              }
+            : x
+        )
+      );
+    const dropReaction = (messageId: string, r: Reaction) =>
+      setMessages((prev) =>
+        prev.map((x) =>
+          x.id === messageId
+            ? { ...x, reactions: (x.reactions ?? []).filter((q) => !(q.emoji === r.emoji && q.user_id === r.user_id)) }
+            : x
+        )
+      );
+
     const ch = s
       .channel(`chat-${convId}`)
       .on(
@@ -187,10 +265,47 @@ export default function ChatRoom() {
         { event: 'INSERT', schema: 'public', table: 'messages', filter: `conversation_id=eq.${convId}` },
         (payload) => {
           const m = payload.new as unknown as MessageRow;
-          setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [m, ...prev]));
+          setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [{ ...m, reactions: m.reactions ?? [] }, ...prev]));
           if (m.sender_id !== meId) {
             markRead(convId, m.id).catch(() => {});
           }
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'messages', filter: `conversation_id=eq.${convId}` },
+        (payload) => {
+          const u = payload.new as unknown as MessageRow;
+          setMessages((prev) =>
+            prev.map((x) =>
+              x.id === u.id
+                ? {
+                    ...x,
+                    content: u.content,
+                    media_url: u.media_url,
+                    media_type: u.media_type ?? x.media_type,
+                    edited_at: u.edited_at,
+                    deleted_at: u.deleted_at,
+                  }
+                : x
+            )
+          );
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'message_reactions' },
+        (payload) => {
+          const r = payload.new as unknown as Reaction & { message_id: string };
+          mergeReaction(r.message_id, { emoji: r.emoji, user_id: r.user_id });
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: 'DELETE', schema: 'public', table: 'message_reactions' },
+        (payload) => {
+          const r = payload.old as unknown as Reaction & { message_id: string };
+          dropReaction(r.message_id, { emoji: r.emoji, user_id: r.user_id });
         }
       )
       .on(
@@ -245,26 +360,55 @@ export default function ChatRoom() {
       edited_at: null,
       deleted_at: null,
       other_read_at: null,
+      reactions: [],
       ...fields,
     };
+  }
+
+  function settleMessage(optimisticId: string, sent: { id: string; created_at: string }) {
+    setMessages((prev) => {
+      // The realtime echo of our own insert can land first — never create a duplicate.
+      if (prev.some((x) => x.id === sent.id)) {
+        return prev.filter((m) => m.id !== optimisticId);
+      }
+      return prev.map((m) => (m.id === optimisticId ? { ...m, id: sent.id, created_at: sent.created_at } : m));
+    });
   }
 
   async function handleSend() {
     const text = input.trim();
     if (!text) return;
+
+    if (editing) {
+      const target = editing;
+      const newContent = text;
+      setEditing(null);
+      setInput('');
+      setNote('');
+      try {
+        await editMessage(target.id, newContent);
+        setMessages((prev) =>
+          prev.map((x) => (x.id === target.id ? { ...x, content: newContent, edited_at: new Date().toISOString() } : x))
+        );
+      } catch (e) {
+        setNote(e instanceof Error ? e.message : 'Could not edit the message.');
+      }
+      return;
+    }
+
     setInput('');
     setNote('');
-    const optimistic = optimisticMessage({ content: text });
+    const replyingTo = replyTo;
+    setReplyTo(null);
+    const optimistic = optimisticMessage({
+      content: text,
+      reply_to_id: replyingTo?.id ?? null,
+      reply_preview: replyingTo ? (replyingTo.content ?? 'Media') : null,
+    });
     setMessages((prev) => [optimistic, ...prev]);
     try {
-      const sent = await sendMessage(convId, text);
-      setMessages((prev) => {
-        // The realtime echo of our own insert can land first — never create a duplicate.
-        if (prev.some((x) => x.id === sent.id)) {
-          return prev.filter((m) => m.id !== optimistic.id);
-        }
-        return prev.map((m) => (m.id === optimistic.id ? { ...m, id: sent.id, created_at: sent.created_at } : m));
-      });
+      const sent = await sendMessage(convId, text, replyingTo?.id);
+      settleMessage(optimistic.id, sent);
       markRead(convId, sent.id).catch(() => {});
     } catch (e) {
       setMessages((prev) => prev.filter((m) => m.id !== optimistic.id));
@@ -273,16 +417,19 @@ export default function ChatRoom() {
   }
 
   async function sendMedia(media: { url: string; type: 'image' | 'voice'; caption?: string }) {
-    const optimistic = optimisticMessage({ content: media.caption ?? null, media_url: media.url, media_type: media.type });
+    const replyingTo = replyTo;
+    setReplyTo(null);
+    const optimistic = optimisticMessage({
+      content: media.caption ?? null,
+      media_url: media.url,
+      media_type: media.type,
+      reply_to_id: replyingTo?.id ?? null,
+      reply_preview: replyingTo ? (replyingTo.content ?? 'Media') : null,
+    });
     setMessages((prev) => [optimistic, ...prev]);
     try {
-      const sent = await sendMediaMessage(convId, media);
-      setMessages((prev) => {
-        if (prev.some((x) => x.id === sent.id)) {
-          return prev.filter((m) => m.id !== optimistic.id);
-        }
-        return prev.map((m) => (m.id === optimistic.id ? { ...m, id: sent.id, created_at: sent.created_at } : m));
-      });
+      const sent = await sendMediaMessage(convId, { ...media, replyToId: replyingTo?.id });
+      settleMessage(optimistic.id, sent);
       markRead(convId, sent.id).catch(() => {});
     } catch (e) {
       setMessages((prev) => prev.filter((m) => m.id !== optimistic.id));
@@ -375,11 +522,39 @@ export default function ChatRoom() {
       .catch(() => setNote('Could not delete that message.'));
   }
 
+  async function copyMessage(m: MessageRow) {
+    if (!m.content) {
+      setNote('Nothing to copy there.');
+      return;
+    }
+    await Clipboard.setStringAsync(m.content);
+    setNote('Copied ✓');
+    setTimeout(() => setNote(''), 1500);
+  }
+
+  async function applyReaction(m: MessageRow, emoji: string) {
+    if (!meId) return;
+    const already = (m.reactions ?? []).some((r) => r.emoji === emoji && r.user_id === meId);
+    setMessages((prev) =>
+      prev.map((x) => {
+        if (x.id !== m.id) return x;
+        const rest = (x.reactions ?? []).filter((r) => !(r.emoji === emoji && r.user_id === meId));
+        return { ...x, reactions: already ? rest : [...rest, { emoji, user_id: meId }] };
+      })
+    );
+    try {
+      await toggleReaction(m.id, emoji, already);
+    } catch (e) {
+      setNote(e instanceof Error ? e.message : 'Could not save the reaction.');
+    }
+  }
+
   const renderItem = ({ item, index }: { item: MessageRow; index: number }) => {
     const mine = item.sender_id === meId;
     const prev = messages[index + 1]; // older (list is inverted)
     const newDay = !prev || formatDay(prev.created_at) !== formatDay(item.created_at);
     const seen = !!otherReadAt && new Date(item.created_at) <= new Date(otherReadAt);
+    const pills = summarizeReactions(item.reactions ?? [], meId);
     return (
       <View>
         {newDay ? (
@@ -420,7 +595,7 @@ export default function ChatRoom() {
           ) : null}
 
           {mine ? (
-            <Pressable onLongPress={() => handleDelete(item)}>
+            <Pressable onLongPress={() => setActionMsg(item)}>
               <LinearGradient
                 colors={[...gradient.brand]}
                 start={{ x: 0, y: 0 }}
@@ -471,7 +646,8 @@ export default function ChatRoom() {
               </LinearGradient>
             </Pressable>
           ) : (
-            <View
+            <Pressable
+              onLongPress={() => setActionMsg(item)}
               style={{
                 maxWidth: 300,
                 backgroundColor: colors.surface,
@@ -506,8 +682,43 @@ export default function ChatRoom() {
                   </AppText>
                 </>
               )}
-            </View>
+            </Pressable>
           )}
+
+          {/* Reaction pills */}
+          {!item.deleted_at && pills.length > 0 ? (
+            <View
+              style={{
+                flexDirection: 'row',
+                gap: 4,
+                marginTop: 4,
+                alignSelf: mine ? 'flex-end' : 'flex-start',
+              }}>
+              {pills.map((g) => (
+                <Pressable
+                  key={g.emoji}
+                  onPress={() => applyReaction(item, g.emoji)}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 3,
+                    borderRadius: 999,
+                    paddingHorizontal: 8,
+                    paddingVertical: 2,
+                    backgroundColor: g.mine ? 'rgba(8,107,250,0.16)' : colors.inputBg,
+                    borderWidth: 1,
+                    borderColor: g.mine ? colors.primary : colors.border,
+                  }}>
+                  <AppText variant="tiny">{g.emoji}</AppText>
+                  {g.count > 1 ? (
+                    <AppText variant="tiny" tone="secondary">
+                      {g.count}
+                    </AppText>
+                  ) : null}
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
         </View>
       </View>
     );
@@ -632,8 +843,43 @@ export default function ChatRoom() {
           </View>
         ) : null}
 
-        {/* Input bar */}
+        {/* Input area */}
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          {/* Reply / edit strip */}
+          {replyTo || editing ? (
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: spacing.md,
+                paddingHorizontal: spacing.lg,
+                paddingVertical: spacing.sm,
+                borderTopWidth: 1,
+                borderTopColor: colors.border,
+                backgroundColor: colors.surface,
+              }}>
+              <Ionicons name={editing ? 'pencil' : 'arrow-undo'} size={18} color={colors.primary} />
+              <View style={{ flex: 1 }}>
+                <AppText variant="tiny" tone="primary" style={{ fontWeight: '700' }}>
+                  {editing ? 'Edit message' : `Reply to ${(replyTo?.sender_name || 'message').split(' ')[0]}`}
+                </AppText>
+                <AppText variant="tiny" tone="secondary" numberOfLines={1}>
+                  {(editing ?? replyTo)?.content ??
+                    ((editing ?? replyTo)?.media_type === 'image' ? '📷 Photo' : '🎤 Voice message')}
+                </AppText>
+              </View>
+              <Pressable
+                hitSlop={8}
+                onPress={() => {
+                  setEditing(null);
+                  setReplyTo(null);
+                  setInput('');
+                }}>
+                <Ionicons name="close" size={18} color={colors.textSecondary} />
+              </Pressable>
+            </View>
+          ) : null}
+
           {recording ? (
             <View
               style={{
@@ -692,12 +938,12 @@ export default function ChatRoom() {
                   paddingHorizontal: spacing.lg,
                 }}>
                 <TextInput
-                  placeholder="Message…"
+                  placeholder={editing ? 'Edit your message…' : 'Message…'}
                   placeholderTextColor={colors.textSecondary}
                   value={input}
                   onChangeText={(t) => {
                     setInput(t);
-                    broadcastTyping();
+                    if (!editing) broadcastTyping();
                   }}
                   style={{ flex: 1, color: colors.text, fontSize: 15, paddingVertical: spacing.md }}
                   multiline
@@ -721,13 +967,163 @@ export default function ChatRoom() {
                   start={{ x: 0, y: 0 }}
                   end={{ x: 1, y: 1 }}
                   style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' }}>
-                  <Ionicons name="arrow-up" size={20} color="#FFFFFF" />
+                  <Ionicons name={editing ? 'checkmark' : 'arrow-up'} size={20} color="#FFFFFF" />
                 </LinearGradient>
               </Pressable>
             </View>
           )}
         </KeyboardAvoidingView>
       </SafeAreaView>
+
+      {/* Message actions sheet */}
+      <Modal visible={!!actionMsg} transparent animationType="fade" onRequestClose={() => setActionMsg(null)}>
+        <Pressable
+          style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'flex-end' }}
+          onPress={() => setActionMsg(null)}>
+          <Pressable onPress={() => {}}>
+            <View
+              style={{
+                backgroundColor: colors.surface,
+                borderTopLeftRadius: radii.xl,
+                borderTopRightRadius: radii.xl,
+                padding: spacing.xl,
+                paddingBottom: spacing.xxxl,
+              }}>
+              {/* Quick reactions */}
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: spacing.lg, paddingHorizontal: spacing.sm }}>
+                {QUICK_REACTIONS.map((e) => (
+                  <Pressable
+                    key={e}
+                    onPress={() => {
+                      if (actionMsg && !actionMsg.deleted_at) applyReaction(actionMsg, e);
+                      setActionMsg(null);
+                    }}>
+                    <AppText variant="title">{e}</AppText>
+                  </Pressable>
+                ))}
+              </View>
+
+              {/* Preview */}
+              <View
+                style={{
+                  backgroundColor: colors.inputBg,
+                  borderRadius: radii.lg,
+                  padding: spacing.lg,
+                  marginBottom: spacing.lg,
+                }}>
+                <AppText variant="tiny" tone="secondary" numberOfLines={2}>
+                  {actionMsg?.deleted_at
+                    ? 'Message deleted'
+                    : actionMsg?.content ??
+                      (actionMsg?.media_type === 'image' ? '📷 Photo' : actionMsg?.media_type === 'voice' ? '🎤 Voice message' : 'Message')}
+                </AppText>
+              </View>
+
+              {/* Actions */}
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md }}>
+                {!actionMsg?.deleted_at ? (
+                  <ActionChip
+                    icon="arrow-undo"
+                    label="Reply"
+                    onPress={() => {
+                      if (actionMsg) setReplyTo(actionMsg);
+                      setActionMsg(null);
+                    }}
+                  />
+                ) : null}
+                <ActionChip
+                  icon="copy-outline"
+                  label="Copy"
+                  onPress={() => {
+                    if (actionMsg) copyMessage(actionMsg);
+                    setActionMsg(null);
+                  }}
+                />
+                {!actionMsg?.deleted_at ? (
+                  <ActionChip
+                    icon="happy-outline"
+                    label="React"
+                    onPress={() => {
+                      if (actionMsg) setPickerFor(actionMsg.id);
+                      setActionMsg(null);
+                    }}
+                  />
+                ) : null}
+                {actionMsg?.sender_id === meId && actionMsg?.content && !actionMsg.deleted_at ? (
+                  <ActionChip
+                    icon="pencil"
+                    label="Edit"
+                    onPress={() => {
+                      if (actionMsg) {
+                        setEditing(actionMsg);
+                        setInput(actionMsg.content ?? '');
+                      }
+                      setActionMsg(null);
+                    }}
+                  />
+                ) : null}
+                {actionMsg?.sender_id === meId && !actionMsg?.deleted_at ? (
+                  <ActionChip
+                    icon="trash-outline"
+                    label="Delete"
+                    danger
+                    onPress={() => {
+                      if (actionMsg) handleDelete(actionMsg);
+                      setActionMsg(null);
+                    }}
+                  />
+                ) : null}
+              </View>
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      {/* Full reaction picker */}
+      <Modal visible={!!pickerFor} transparent animationType="fade" onRequestClose={() => setPickerFor(null)}>
+        <Pressable
+          style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center', padding: spacing.xl }}
+          onPress={() => setPickerFor(null)}>
+          <Pressable onPress={() => {}}>
+            <View
+              style={{
+                width: 320,
+                backgroundColor: colors.surface,
+                borderRadius: radii.xl,
+                borderWidth: 1,
+                borderColor: colors.border,
+                padding: spacing.lg,
+              }}>
+              <AppText variant="caption" tone="secondary" style={{ textAlign: 'center', marginBottom: spacing.md }}>
+                Pick a reaction
+              </AppText>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-around', marginBottom: spacing.sm }}>
+                {EMOJI_GROUPS.map((g, i) => (
+                  <Pressable key={g.label} onPress={() => setEmojiCat(i)} hitSlop={6}>
+                    <AppText variant="body" style={{ opacity: emojiCat === i ? 1 : 0.4 }}>
+                      {g.label}
+                    </AppText>
+                  </Pressable>
+                ))}
+              </View>
+              <ScrollView style={{ maxHeight: 250 }} contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+                {EMOJI_GROUPS[emojiCat].emojis.map((e) => (
+                  <Pressable
+                    key={e}
+                    onPress={() => {
+                      const target = messages.find((x) => x.id === pickerFor);
+                      if (target) applyReaction(target, e);
+                      setPickerFor(null);
+                    }}
+                    style={{ width: '12.5%', alignItems: 'center', paddingVertical: spacing.sm }}>
+                    <AppText variant="title">{e}</AppText>
+                  </Pressable>
+                ))}
+              </ScrollView>
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
 
       {/* Fullscreen image viewer */}
       <Modal visible={!!fullImage} transparent animationType="fade" onRequestClose={() => setFullImage(null)}>
@@ -751,10 +1147,4 @@ export default function ChatRoom() {
       />
     </View>
   );
-}
-
-/** Platform-split audio bubble (hooks live in child components). */
-function AudioBubbleWebOnly({ uri, mine }: { uri: string; mine: boolean }) {
-  if (Platform.OS === 'web') return <AudioBubbleWeb uri={uri} mine={mine} />;
-  return <AudioBubbleNative uri={uri} mine={mine} />;
 }

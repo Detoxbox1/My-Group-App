@@ -25,6 +25,11 @@ export interface ConversationRow {
   muted: boolean;
 }
 
+export interface Reaction {
+  emoji: string;
+  user_id: string;
+}
+
 export interface MessageRow {
   id: string;
   sender_id: string;
@@ -39,6 +44,7 @@ export interface MessageRow {
   edited_at: string | null;
   deleted_at: string | null;
   other_read_at: string | null;
+  reactions: Reaction[];
 }
 
 /** All my conversations (other side's card + last message + unread + pin/mute). */
@@ -58,7 +64,10 @@ export async function fetchMessages(conversationId: string, before?: string, lim
     lim: limit,
   });
   if (error) throw new Error(error.message);
-  return (data ?? []) as MessageRow[];
+  return ((data ?? []) as Array<Record<string, unknown>>).map((m) => ({
+    ...(m as unknown as MessageRow),
+    reactions: Array.isArray(m.reactions) ? (m.reactions as Reaction[]) : [],
+  }));
 }
 
 /** Find or create the private conversation with another user. */
@@ -182,6 +191,29 @@ export async function deleteMessage(messageId: string): Promise<void> {
   if (error) throw new Error(error.message);
 }
 
+/** Toggle my emoji reaction on a message. */
+export async function toggleReaction(messageId: string, emoji: string, remove: boolean): Promise<void> {
+  const supabase = getSupabase();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error('Not signed in.');
+  if (remove) {
+    const { error } = await supabase
+      .from('message_reactions')
+      .delete()
+      .eq('message_id', messageId)
+      .eq('user_id', user.id)
+      .eq('emoji', emoji);
+    if (error) throw new Error(error.message);
+  } else {
+    const { error } = await supabase
+      .from('message_reactions')
+      .upsert({ message_id: messageId, user_id: user.id, emoji }, { onConflict: 'message_id,user_id,emoji' });
+    if (error) throw new Error(error.message);
+  }
+}
+
 export function formatTime(iso: string): string {
   return new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 }
@@ -192,7 +224,7 @@ export function formatDay(iso: string): string {
   const sameDay = d.toDateString() === now.toDateString();
   if (sameDay) return 'Today';
   const yesterday = new Date(now);
-  yesterday.setDate(now.getDate() - 1);
+  yesterday.setDate(yesterday.getDate() - 1);
   if (d.toDateString() === yesterday.toDateString()) return 'Yesterday';
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
