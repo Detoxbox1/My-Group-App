@@ -94,6 +94,53 @@ export async function sendMessage(
   return data as { id: string; created_at: string };
 }
 
+/** Send a media message (photo or voice note) with optional caption. */
+export async function sendMediaMessage(
+  conversationId: string,
+  media: { url: string; type: 'image' | 'voice'; caption?: string; replyToId?: string }
+): Promise<{ id: string; created_at: string }> {
+  const supabase = getSupabase();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error('Not signed in.');
+  const { data, error } = await supabase
+    .from('messages')
+    .insert({
+      conversation_id: conversationId,
+      sender_id: user.id,
+      content: media.caption?.trim() || null,
+      media_url: media.url,
+      media_type: media.type,
+      reply_to_id: media.replyToId ?? null,
+    })
+    .select('id, created_at')
+    .single();
+  if (error) throw new Error(error.message);
+  return data as { id: string; created_at: string };
+}
+
+/** Create a group conversation (caller becomes owner). */
+export async function createGroup(title: string, description?: string): Promise<string> {
+  const supabase = getSupabase();
+  const { data, error } = await supabase.rpc('create_group', {
+    p_title: title,
+    p_description: description ?? null,
+    p_privacy: 'private',
+  });
+  if (error) throw new Error(error.message);
+  return String(data);
+}
+
+/** Add a member to a group (owner/admin via RLS policy). */
+export async function addGroupMember(conversationId: string, userId: string): Promise<void> {
+  const supabase = getSupabase();
+  const { error } = await supabase
+    .from('conversation_participants')
+    .insert({ conversation_id: conversationId, user_id: userId, role: 'member' });
+  if (error) throw new Error(error.message);
+}
+
 /** Mark a conversation read up to a message. */
 export async function markRead(conversationId: string, messageId: string): Promise<void> {
   const supabase = getSupabase();

@@ -1,110 +1,78 @@
-import * as ImageManipulator from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
+import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 
-import { getSupabase as getSupabaseRaw } from '@/lib/supabase';
+import { getSupabase } from '@/lib/supabase';
 
-/** Non-null accessor: throws a friendly error when Supabase isn't configured. */
-function getSupabase() {
-  const s = getSupabaseRaw();
-  if (!s) throw new Error('Supabase is not configured — check the app settings.');
-  return s;
+export interface PickedImage {
+  uri: string;
+  width: number;
+  height: number;
 }
 
 export type MediaKind = 'avatar' | 'cover';
 
-const MIME_OK = ['image/jpeg', 'image/png', 'image/webp'];
-const MAX_BYTES = 5 * 1024 * 1024;
+function supabase() {
+  const s = getSupabase();
+  if (!s) throw new Error('Supabase is not configured — check the app settings.');
+  return s;
+}
 
-/** Open the gallery and return the picked image (or null). */
-export async function pickImage(): Promise<{ uri: string; width: number; height: number } | null> {
-  const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-  if (!perm.granted) return null;
-  const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
+/**
+ * Pick a photo (library or camera) and RE-ENCODE it as JPEG.
+ * Re-encoding strips EXIF metadata (GPS location, device info, timestamps)
+ * and tames huge originals — the app's privacy rule for all uploads.
+ */
+export async function pickImage(source: 'library' | 'camera' = 'library'): Promise<PickedImage | null> {
+  const perm =
+    source === 'camera'
+      ? await ImagePicker.requestCameraPermissionsAsync()
+      : await ImagePicker.requestMediaLibraryPermissionsAsync();
+  if (!perm.granted) {
+    throw new Error('Permission needed — allow access in your device settings.');
+  }
+
+  const result =
+    source === 'camera'
+      ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1 })
+      : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
   if (result.canceled || !result.assets?.length) return null;
-  const a = result.assets[0];
-  return { uri: a.uri, width: a.width ?? 0, height: a.height ?? 0 };
-}
 
-/**
- * Re-encode the image (resizes + recompresses).
- * Re-encoding drops EXIF metadata, including GPS location — privacy by design.
- */
-async function processImage(uri: string, w: number, h: number, kind: MediaKind): Promise<string> {
-  const actions: NonNullable<Parameters<typeof ImageManipulator.manipulateAsync>[1]> = [];
-  if (kind === 'avatar' && w > 0 && h > 0) {
-    const side = Math.min(w, h);
-    actions.push({
-      crop: { originX: Math.round((w - side) / 2), originY: Math.round((h - side) / 2), width: side, height: side },
-    });
-    actions.push({ resize: { width: 512 } });
-  } else {
-    actions.push({ resize: { width: 1200 } });
-  }
-  const out = await ImageManipulator.manipulateAsync(uri, actions, {
-    compress: 0.85,
-    format: ImageManipulator.SaveFormat.JPEG,
-    base64: false,
+  const asset = result.assets[0];
+  const width = Math.min(asset.width || 1600, 1600);
+  const manipulated = await manipulateAsync(asset.uri, [{ resize: { width } }], {
+    compress: 0.8,
+    format: SaveFormat.JPEG,
   });
-  return out.uri;
+  return { uri: manipulated.uri, width: manipulated.width, height: manipulated.height };
 }
 
-/** Read a local/remote URI into raw bytes (web + native). */
-async function uriToBytes(uri: string): Promise<ArrayBuffer> {
-  try {
-    const res = await fetch(uri);
-    return await res.arrayBuffer();
-  } catch {
-    const FileSystem = await import('expo-file-system/legacy');
-    const base64 = await FileSystem.readAsStringAsync(uri, { encoding: FileSystem.EncodingType.Base64 });
-    return base64ToBytes(base64);
-  }
+/** Upload raw bytes to the media bucket; returns the public URL. */
+async function uploadBlob(path: string, blob: Blob, contentType: string): Promise<string> {
+  const s = supabase();
+  const { error } = await s.storage.from('media').upload(path, blob, { contentType, upsert: true });
+  if (error) throw new Error(error.message);
+  return s.storage.from('media').getPublicUrl(path).data.publicUrl;
 }
 
-function base64ToBytes(b64: string): ArrayBuffer {
-  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-  const lookup = new Uint8Array(256);
-  for (let i = 0; i < chars.length; i++) lookup[chars.charCodeAt(i)] = i;
-  const clean = b64.replace(/[^A-Za-z0-9+/]/g, '');
-  const bytes = new Uint8Array(Math.floor((clean.length * 3) / 4));
-  let p = 0;
-  for (let i = 0; i + 1 < clean.length; i += 4) {
-    const a = lookup[clean.charCodeAt(i)];
-    const b = lookup[clean.charCodeAt(i + 1)];
-    const c = lookup[clean.charCodeAt(i + 2)];
-    const d = lookup[clean.charCodeAt(i + 3)];
-    bytes[p++] = (a << 2) | (b >> 4);
-    if (clean[i + 2] !== '=') bytes[p++] = ((b & 15) << 4) | (c >> 2);
-    if (clean[i + 3] !== '=' && clean[i + 3] !== undefined) bytes[p++] = ((c & 3) << 6) | d;
-  }
-  return bytes.buffer;
-}
-
-/**
- * Pick, strip and upload a profile image to storage.
- * Path convention: {user_id}/{kind}/{timestamp}.jpg  (matches storage RLS).
- * Returns the public URL.
- */
-export async function uploadProfileImage(kind: MediaKind, picked: { uri: string; width: number; height: number }): Promise<string> {
-  const supabase = getSupabase();
+/** Profile photo: {userId}/avatar|cover/{ts}.jpg (matches 0004 path convention). */
+export async function uploadProfileImage(kind: MediaKind, image: PickedImage): Promise<string> {
+  const s = supabase();
   const {
     data: { user },
-  } = await supabase.auth.getUser();
+  } = await s.auth.getUser();
   if (!user) throw new Error('Not signed in.');
-
-  const processedUri = await processImage(picked.uri, picked.width, picked.height, kind);
-  const bytes = await uriToBytes(processedUri);
-  if (bytes.byteLength > MAX_BYTES) throw new Error('Image is too large (max 5 MB).');
-  if (bytes.byteLength === 0) throw new Error('Could not read the image. Try another one.');
-
-  const path = `${user.id}/${kind}/${Date.now()}.jpg`;
-  const { error } = await supabase.storage.from('media').upload(path, bytes, {
-    contentType: 'image/jpeg',
-    upsert: false,
-  });
-  if (error) throw new Error(error.message);
-
-  const { data } = supabase.storage.from('media').getPublicUrl(path);
-  return data.publicUrl;
+  const blob = await (await fetch(image.uri)).blob();
+  return uploadBlob(`${user.id}/${kind}/${Date.now()}.jpg`, blob, 'image/jpeg');
 }
 
-export { MIME_OK };
+/** Chat photo: {userId}/chat/{ts}.jpg (EXIF already stripped by pickImage). */
+export async function uploadChatImage(userId: string, image: PickedImage): Promise<string> {
+  const blob = await (await fetch(image.uri)).blob();
+  return uploadBlob(`${userId}/chat/${Date.now()}.jpg`, blob, 'image/jpeg');
+}
+
+/** Voice note: {userId}/chat/{ts}.{ext}. */
+export async function uploadVoiceNote(userId: string, localUri: string, ext: string): Promise<string> {
+  const blob = await (await fetch(localUri)).blob();
+  return uploadBlob(`${userId}/chat/${Date.now()}.${ext}`, blob, blob.type || 'audio/webm');
+}

@@ -159,7 +159,8 @@ export default function Privacy() {
             <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: spacing.md, gap: spacing.sm }}>
               <Ionicons name="information-circle-outline" size={14} color={colors.textSecondary} />
               <AppText variant="tiny" tone="secondary">
-                Enforced when chat launches (Phase 4).
+                Seen ticks already work in chats — the switch to hide yours applies
+                with the privacy rollout (4D).
               </AppText>
             </View>
           </Card>
