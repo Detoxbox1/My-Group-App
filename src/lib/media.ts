@@ -43,7 +43,20 @@ export async function pickImage(source: 'library' | 'camera' = 'library'): Promi
     compress: 0.8,
     format: SaveFormat.JPEG,
   });
-  return { uri: manipulated.uri, width: manipulated.width, height: manipulated.height };
+  // Convert to a stable data URL immediately — on web, picker/manipulator blob
+  // URLs can be revoked ("revoked or released" image errors) before upload finishes.
+  const stableUri = await new Promise<string>((resolve) => {
+    fetch(manipulated.uri)
+      .then((r) => r.blob())
+      .then((blob) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => resolve(manipulated.uri);
+        reader.readAsDataURL(blob);
+      })
+      .catch(() => resolve(manipulated.uri)); // native file:// URIs are stable as-is
+  });
+  return { uri: stableUri, width: manipulated.width, height: manipulated.height };
 }
 
 /** Upload raw bytes to the media bucket; returns the public URL. */

@@ -84,6 +84,39 @@ function AudioBubbleNative({ uri, mine }: { uri: string; mine: boolean }) {
   );
 }
 
+/** Image bubble with a friendly fallback if the file can't load. */
+function ChatImage({ uri, mine }: { uri: string; mine: boolean }) {
+  const { colors } = useTheme();
+  const [failed, setFailed] = useState(false);
+  if (failed) {
+    return (
+      <View
+        style={{
+          width: 220,
+          height: 120,
+          borderRadius: 12,
+          backgroundColor: mine ? 'rgba(255,255,255,0.12)' : colors.inputBg,
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 6,
+        }}>
+        <Ionicons name="image-outline" size={24} color={mine ? '#FFFFFF' : colors.textSecondary} />
+        <AppText variant="tiny" tone={mine ? undefined : 'secondary'} style={mine ? { color: 'rgba(255,255,255,0.85)' } : undefined}>
+          Photo unavailable
+        </AppText>
+      </View>
+    );
+  }
+  return (
+    <Image
+      source={{ uri }}
+      style={{ width: 220, height: 260, borderRadius: 12, backgroundColor: mine ? 'rgba(255,255,255,0.12)' : colors.inputBg }}
+      resizeMode="cover"
+      onError={() => setFailed(true)}
+    />
+  );
+}
+
 export default function ChatRoom() {
   const { colors } = useTheme();
   const params = useLocalSearchParams();
@@ -225,9 +258,13 @@ export default function ChatRoom() {
     setMessages((prev) => [optimistic, ...prev]);
     try {
       const sent = await sendMessage(convId, text);
-      setMessages((prev) =>
-        prev.map((m) => (m.id === optimistic.id ? { ...m, id: sent.id, created_at: sent.created_at } : m))
-      );
+      setMessages((prev) => {
+        // The realtime echo of our own insert can land first — never create a duplicate.
+        if (prev.some((x) => x.id === sent.id)) {
+          return prev.filter((m) => m.id !== optimistic.id);
+        }
+        return prev.map((m) => (m.id === optimistic.id ? { ...m, id: sent.id, created_at: sent.created_at } : m));
+      });
       markRead(convId, sent.id).catch(() => {});
     } catch (e) {
       setMessages((prev) => prev.filter((m) => m.id !== optimistic.id));
@@ -240,9 +277,12 @@ export default function ChatRoom() {
     setMessages((prev) => [optimistic, ...prev]);
     try {
       const sent = await sendMediaMessage(convId, media);
-      setMessages((prev) =>
-        prev.map((m) => (m.id === optimistic.id ? { ...m, id: sent.id, created_at: sent.created_at } : m))
-      );
+      setMessages((prev) => {
+        if (prev.some((x) => x.id === sent.id)) {
+          return prev.filter((m) => m.id !== optimistic.id);
+        }
+        return prev.map((m) => (m.id === optimistic.id ? { ...m, id: sent.id, created_at: sent.created_at } : m));
+      });
       markRead(convId, sent.id).catch(() => {});
     } catch (e) {
       setMessages((prev) => prev.filter((m) => m.id !== optimistic.id));
@@ -400,11 +440,7 @@ export default function ChatRoom() {
                   <>
                     {item.media_type === 'image' && item.media_url ? (
                       <Pressable onPress={() => setFullImage(item.media_url)}>
-                        <Image
-                          source={{ uri: item.media_url }}
-                          style={{ width: 220, height: 260, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.12)' }}
-                          resizeMode="cover"
-                        />
+                        <ChatImage uri={item.media_url} mine />
                       </Pressable>
                     ) : null}
                     {item.media_type === 'voice' && item.media_url ? (
@@ -454,11 +490,7 @@ export default function ChatRoom() {
                 <>
                   {item.media_type === 'image' && item.media_url ? (
                     <Pressable onPress={() => setFullImage(item.media_url)}>
-                      <Image
-                        source={{ uri: item.media_url }}
-                        style={{ width: 220, height: 260, borderRadius: 12, backgroundColor: colors.inputBg }}
-                        resizeMode="cover"
-                      />
+                      <ChatImage uri={item.media_url} mine={false} />
                     </Pressable>
                   ) : null}
                   {item.media_type === 'voice' && item.media_url ? (
