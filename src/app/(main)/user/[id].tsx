@@ -23,6 +23,7 @@ import {
   type ProfileCard,
   type Relationship,
 } from '@/lib/friends';
+import { startPrivateChat } from '@/lib/chat';
 import { blockUser, colorForId, initialsOf, joinedLabel } from '@/lib/profiles';
 import { gradient, spacing } from '@/theme';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -73,6 +74,29 @@ export default function UserProfile() {
       if (message) setNote(message);
     } catch (e) {
       setNote(e instanceof Error ? e.message : 'Something went wrong. Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function openChat() {
+    if (!profile) return;
+    setNote('');
+    setBusy(true);
+    try {
+      const convId = await startPrivateChat(profile.id);
+      router.push({
+        pathname: '/(main)/chat/[id]',
+        params: {
+          id: convId,
+          name: profile.full_name,
+          avatar: profile.avatar_url ?? '',
+          otherId: profile.id,
+          lastSeen: profile.last_seen_at ?? '',
+        },
+      });
+    } catch (e) {
+      setNote(e instanceof Error ? e.message : 'Could not open the chat.');
     } finally {
       setBusy(false);
     }
@@ -204,7 +228,7 @@ export default function UserProfile() {
                   icon="chatbubble-outline"
                   small
                   disabled={busy}
-                  onPress={() => setNote('Private chat lands in Phase 4 — very soon!')}
+                  onPress={openChat}
                 />
               </View>
               <View style={{ flex: 1 }}>

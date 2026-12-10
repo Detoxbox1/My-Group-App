@@ -16,6 +16,7 @@ import {
   sendFriendRequest,
   type UserCard,
 } from '@/lib/friends';
+import { startPrivateChat } from '@/lib/chat';
 import { colorForId, initialsOf, unblockUser } from '@/lib/profiles';
 import { radii, spacing } from '@/theme';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -261,7 +262,28 @@ export default function Friends() {
             </AppText>
           ) : (
             friends.map((u) => (
-              <PersonRow key={u.id} card={u} onPress={() => router.push({ pathname: '/(main)/user/[id]', params: { id: u.id } })} />
+              <PersonRow
+                key={u.id}
+                card={u}
+                onPress={() => router.push({ pathname: '/(main)/user/[id]', params: { id: u.id } })}
+                right={
+                  <Pressable
+                    hitSlop={8}
+                    onPress={async () => {
+                      try {
+                        const convId = await startPrivateChat(u.id);
+                        router.push({
+                          pathname: '/(main)/chat/[id]',
+                          params: { id: convId, name: u.full_name, avatar: u.avatar_url ?? '', otherId: u.id, lastSeen: u.last_seen_at ?? '' },
+                        });
+                      } catch (e) {
+                        setNote(e instanceof Error ? e.message : 'Could not open the chat.');
+                      }
+                    }}>
+                    <Ionicons name="chatbubble-outline" size={21} color={colors.primary} />
+                  </Pressable>
+                }
+              />
             ))
           )}
         </>
