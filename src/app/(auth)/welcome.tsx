@@ -88,7 +88,24 @@ export default function Welcome() {
       </View>
 
       <AppText variant="tiny" tone="secondary" center style={{ marginTop: spacing.xl, opacity: 0.8 }}>
-        By continuing you agree to our Terms of Service and Privacy Policy
+        By continuing you agree to our{' '}
+        <AppText
+          variant="tiny"
+          tone="primary"
+          onPress={() => router.push('/legal/terms')}
+          suppressHighlighting
+        >
+          Terms of Service
+        </AppText>{' '}
+        and{' '}
+        <AppText
+          variant="tiny"
+          tone="primary"
+          onPress={() => router.push('/legal/privacy')}
+          suppressHighlighting
+        >
+          Privacy Policy
+        </AppText>
       </AppText>
     </Screen>
   );

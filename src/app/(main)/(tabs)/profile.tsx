@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, Share, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, Share, View } from 'react-native';
 
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -12,6 +12,7 @@ import { Screen } from '@/components/ui/screen';
 import { SectionHeader } from '@/components/ui/section-header';
 import { AppText } from '@/components/ui/text';
 import { useAuth } from '@/auth/AuthProvider';
+import { getSupabase } from '@/lib/supabase';
 import { me } from '@/data/mock';
 import { pickImage, uploadProfileImage } from '@/lib/media';
 import {
@@ -41,12 +42,78 @@ const modes: { key: ThemeMode; label: string; icon: keyof typeof Ionicons.glyphM
   { key: 'system', label: 'System', icon: 'phone-portrait-outline' },
 ];
 
+/** Recursively list every storage object under a folder prefix. */
+async function listAllMedia(
+  supabase: NonNullable<ReturnType<typeof getSupabase>>,
+  prefix: string,
+): Promise<string[]> {
+  const { data } = await supabase.storage.from('media').list(prefix, { limit: 1000 });
+  const out: string[] = [];
+  for (const item of data ?? []) {
+    if (item.id == null) out.push(...(await listAllMedia(supabase, `${prefix}/${item.name}`)));
+    else out.push(`${prefix}/${item.name}`);
+  }
+  return out;
+}
+
 export default function Profile() {
   const { colors, mode, setMode } = useTheme();
-  const { demo } = useAuth();
+  const { demo, signOut } = useAuth();
   const [profile, setProfile] = useState<ProfileData | null>(null);
   const [friendCount, setFriendCount] = useState(0);
   const [loadingCover, setLoadingCover] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+
+  const confirmDeleteAccount = useCallback(() => {
+    if (demo) {
+      Alert.alert('Demo mode', 'Account deletion is not available in demo mode.');
+      return;
+    }
+    Alert.alert(
+      'Delete account?',
+      'This permanently deletes your profile, friends, and messages. Media you shared is removed. This cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            setDeleting(true);
+            try {
+              const supabase = getSupabase();
+              if (!supabase) throw new Error('supabase not ready');
+              const { data: userData } = await supabase.auth.getUser();
+              const uid = userData.user?.id;
+              // best-effort: purge own media folder (chat photos, voice notes, avatar/cover)
+              if (uid) {
+                try {
+                  const paths = await listAllMedia(supabase, uid);
+                  if (paths.length) await supabase.storage.from('media').remove(paths);
+                } catch {
+                  /* best effort — RPC tombstones message rows regardless */
+                }
+              }
+              // wipe account data + auth user; returns message-media paths for cleanup
+              const { data: mediaUrls } = await supabase.rpc('delete_my_account');
+              try {
+                const leftover = (mediaUrls as string[] | null ?? [])
+                  .map((u) => u.split('/object/public/media/')[1])
+                  .filter((p): p is string => Boolean(p));
+                if (leftover.length) await supabase.storage.from('media').remove(leftover);
+              } catch {
+                /* best effort */
+              }
+              await signOut();
+              router.replace('/(auth)/welcome');
+            } catch {
+              setDeleting(false);
+              Alert.alert('Could not delete account', 'Something went wrong. Please try again.');
+            }
+          },
+        },
+      ],
+    );
+  }, [demo, signOut]);
 
   useFocusEffect(
     useCallback(() => {
@@ -266,8 +333,21 @@ export default function Profile() {
           ))}
         </Card>
 
-        <View style={{ marginTop: spacing.xl, marginBottom: spacing.xxxl }}>
-          <Button label="Log Out" variant="danger" icon="log-out-outline" onPress={() => router.replace('/(auth)/welcome')} />
+        <View style={{ marginTop: spacing.xl, marginBottom: spacing.xxxl, gap: spacing.md }}>
+          <Button label="Log Out" variant="danger" icon="log-out-outline" onPress={async () => {
+            await signOut();
+            router.replace('/(auth)/welcome');
+          }} />
+          <Button
+            label={deleting ? 'Deleting…' : 'Delete account'}
+            variant="ghost"
+            icon="trash-outline"
+            disabled={deleting}
+            onPress={confirmDeleteAccount}
+          />
+          <AppText variant="tiny" tone="secondary" center>
+            Deleting your account permanently removes your profile, friends, and messages.
+          </AppText>
         </View>
       </View>
     </Screen>

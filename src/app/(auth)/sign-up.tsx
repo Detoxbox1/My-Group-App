@@ -151,8 +151,15 @@ export default function SignUp() {
           style={{ marginRight: spacing.sm }}
         />
         <AppText variant="caption" style={{ flex: 1 }}>
-          I agree to the <AppText variant="caption" tone="primary">Terms of Service</AppText> and{' '}
-          <AppText variant="caption" tone="primary">Privacy Policy</AppText>. I confirm I am 13+.
+          I agree to the{' '}
+          <AppText variant="caption" tone="primary" onPress={() => router.push('/legal/terms')} suppressHighlighting>
+            Terms of Service
+          </AppText>{' '}
+          and{' '}
+          <AppText variant="caption" tone="primary" onPress={() => router.push('/legal/privacy')} suppressHighlighting>
+            Privacy Policy
+          </AppText>
+          . I confirm I am 13+.
         </AppText>
       </Pressable>
 
