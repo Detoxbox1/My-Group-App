@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { Avatar } from '@/components/ui/avatar';
+import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
 import { Screen } from '@/components/ui/screen';
 import { SectionHeader } from '@/components/ui/section-header';
@@ -184,9 +185,10 @@ export default function Friends() {
 
   return (
     <Screen scroll>
-      <AppText variant="title" style={{ marginTop: spacing.lg }}>
-        Friends
-      </AppText>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.lg }}>
+        <IconButton icon="arrow-back" testID="screen-back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} />
+        <AppText variant="title">Friends</AppText>
+      </View>
 
       {/* Segmented tabs */}
       <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.lg }}>

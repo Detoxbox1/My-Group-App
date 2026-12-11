@@ -5,6 +5,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 
+import { useAuth } from '@/auth/AuthProvider';
+
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -24,6 +26,7 @@ import {
   type Relationship,
 } from '@/lib/friends';
 import { startPrivateChat } from '@/lib/chat';
+import { follow, followStats, isFollowing, unfollow } from '@/lib/feed';
 import { blockUser, colorForId, initialsOf, joinedLabel } from '@/lib/profiles';
 import { gradient, spacing } from '@/theme';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -36,6 +39,7 @@ function isOnline(lastSeen: string | null): boolean {
 export default function UserProfile() {
   const { colors } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { session, ready } = useAuth();
   const [profile, setProfile] = useState<ProfileCard | null>(null);
   const [relationship, setRelationship] = useState<Relationship>({ state: 'none' });
   const [mutual, setMutual] = useState(0);
@@ -44,16 +48,27 @@ export default function UserProfile() {
   const [note, setNote] = useState('');
   const [blocked, setBlocked] = useState(false);
   const [reported, setReported] = useState(false);
+  const [following, setFollowing] = useState(false);
+  const [stats, setStats] = useState({ followers: 0, following: 0, posts: 0 });
 
   async function refresh(targetId: string) {
-    const [card, rel] = await Promise.all([getProfileCard(targetId), getRelationship(targetId)]);
+    const [card, rel, fol, st] = await Promise.all([
+      getProfileCard(targetId),
+      getRelationship(targetId),
+      isFollowing(targetId),
+      followStats(targetId),
+    ]);
     setProfile(card);
     setRelationship(rel);
+    setFollowing(fol);
+    setStats(st);
     if (card) setMutual(await mutualFriendsCount(targetId));
     return { card, rel };
   }
 
   useEffect(() => {
+    // wait for the auth session — deep links can mount before it restores
+    if (!ready || !session) return;
     (async () => {
       try {
         await refresh(String(id));
@@ -63,7 +78,7 @@ export default function UserProfile() {
         setLoading(false);
       }
     })();
-  }, [id]);
+  }, [id, ready, session]);
 
   async function act(fn: () => Promise<void>, message?: string) {
     setNote('');
@@ -121,7 +136,7 @@ export default function UserProfile() {
         <View style={{ alignItems: 'center', marginTop: spacing.xxxl }}>
           <Ionicons name="person-remove-outline" size={48} color={colors.textSecondary} />
           <AppText variant="heading" style={{ marginTop: spacing.lg }}>
-            {blocked ? 'User blocked' : 'User not found'}
+            {blocked ? 'User blocked' : 'This profile is private'}
           </AppText>
           <AppText variant="caption" tone="secondary" center style={{ marginTop: spacing.sm, maxWidth: 280 }}>
             {blocked
@@ -198,22 +213,36 @@ export default function UserProfile() {
           </View>
         </View>
 
-        {/* Stats */}
+        {/* Stats — followers / following / posts (E1) */}
         <Card style={{ flexDirection: 'row', marginTop: spacing.xl }}>
+          <Pressable
+            testID="stat-followers"
+            style={{ flex: 1, alignItems: 'center' }}
+            onPress={() => router.push({ pathname: '/(main)/followers/[id]', params: { id: profile.id, tab: 'followers' } })}>
+            <AppText variant="heading" tone="primary">
+              {stats.followers}
+            </AppText>
+            <AppText variant="tiny" tone="secondary">
+              Followers
+            </AppText>
+          </Pressable>
+          <Pressable
+            testID="stat-following"
+            style={{ flex: 1, alignItems: 'center', borderLeftWidth: 1, borderRightWidth: 1, borderLeftColor: colors.border, borderRightColor: colors.border }}
+            onPress={() => router.push({ pathname: '/(main)/followers/[id]', params: { id: profile.id, tab: 'following' } })}>
+            <AppText variant="heading" tone="primary">
+              {stats.following}
+            </AppText>
+            <AppText variant="tiny" tone="secondary">
+              Following
+            </AppText>
+          </Pressable>
           <View style={{ flex: 1, alignItems: 'center' }}>
             <AppText variant="heading" tone="primary">
-              {isOnline(profile.last_seen_at) ? 'Online' : 'Offline'}
+              {stats.posts}
             </AppText>
             <AppText variant="tiny" tone="secondary">
-              Status
-            </AppText>
-          </View>
-          <View style={{ flex: 1, alignItems: 'center', borderLeftWidth: 1, borderLeftColor: colors.border }}>
-            <AppText variant="heading" tone="primary">
-              {relationship.state === 'friends' ? 'Friends' : mutual > 0 ? `${mutual} Mutual` : '—'}
-            </AppText>
-            <AppText variant="tiny" tone="secondary">
-              Connection
+              Posts
             </AppText>
           </View>
         </Card>
@@ -280,15 +309,33 @@ export default function UserProfile() {
               <Button label="Unblock" icon="lock-open-outline" variant="secondary" small disabled={busy} onPress={() => setNote('Manage blocks in Friends → Blocked.')} />
             </View>
           ) : (
-            <View style={{ flex: 1 }}>
-              <Button
-                label="Add Friend"
-                icon="person-add-outline"
-                small
-                disabled={busy}
-                onPress={() => act(() => sendFriendRequest(profile.id).then(() => undefined), 'Friend request sent!')}
-              />
-            </View>
+            <>
+              <View style={{ flex: 1 }}>
+                <Button
+                  label={following ? 'Following' : 'Follow'}
+                  icon={following ? 'checkmark-circle-outline' : 'person-add-outline'}
+                  variant={following ? 'secondary' : 'primary'}
+                  small
+                  disabled={busy}
+                  onPress={() =>
+                    act(async () => {
+                      if (following) await unfollow(profile.id);
+                      else await follow(profile.id);
+                    }, following ? 'Unfollowed.' : 'Following!')
+                  }
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Button
+                  label="Add Friend"
+                  icon="people-outline"
+                  variant="secondary"
+                  small
+                  disabled={busy}
+                  onPress={() => act(() => sendFriendRequest(profile.id).then(() => undefined), 'Friend request sent!')}
+                />
+              </View>
+            </>
           )}
         </View>
 

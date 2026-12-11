@@ -86,7 +86,10 @@ export default function Groups() {
   return (
     <Screen scroll>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: spacing.lg }}>
-        <AppText variant="title">Groups</AppText>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+          <IconButton icon="arrow-back" testID="screen-back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} />
+          <AppText variant="title">Groups</AppText>
+        </View>
         <IconButton icon="add" onPress={() => setCreateOpen(true)} />
       </View>
 

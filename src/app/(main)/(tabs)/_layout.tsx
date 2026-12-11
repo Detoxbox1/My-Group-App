@@ -3,6 +3,10 @@ import { Tabs } from 'expo-router';
 
 import { useTheme } from '@/theme/ThemeProvider';
 
+/**
+ * v1.5 tab bar (mockup A1): Feed / Chats / Discover / Calls / Profile.
+ * friends + groups stay as hidden routes (linked from Home flows).
+ */
 export default function TabsLayout() {
   const { colors } = useTheme();
   return (
@@ -25,18 +29,9 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="home"
         options={{
-          title: 'Home',
+          title: 'Feed',
           tabBarIcon: ({ color, focused }) => (
             <Ionicons name={focused ? 'home' : 'home-outline'} size={23} color={color as string} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="friends"
-        options={{
-          title: 'Friends',
-          tabBarIcon: ({ color, focused }) => (
-            <Ionicons name={focused ? 'people' : 'people-outline'} size={23} color={color as string} />
           ),
         }}
       />
@@ -50,11 +45,20 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
-        name="groups"
+        name="discover"
         options={{
-          title: 'Groups',
+          title: 'Discover',
           tabBarIcon: ({ color, focused }) => (
-            <Ionicons name={focused ? 'grid' : 'grid-outline'} size={22} color={color as string} />
+            <Ionicons name={focused ? 'compass' : 'compass-outline'} size={23} color={color as string} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="calls"
+        options={{
+          title: 'Calls',
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons name={focused ? 'call' : 'call-outline'} size={22} color={color as string} />
           ),
         }}
       />

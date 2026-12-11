@@ -78,6 +78,12 @@ export async function uploadProfileImage(kind: MediaKind, image: PickedImage): P
   return uploadBlob(`${user.id}/${kind}/${Date.now()}.jpg`, blob, 'image/jpeg');
 }
 
+/** Feed post photo: {userId}/post/{ts}.jpg (own-folder storage policy). */
+export async function uploadPostImage(userId: string, image: PickedImage): Promise<string> {
+  const blob = await (await fetch(image.uri)).blob();
+  return uploadBlob(`${userId}/post/${Date.now()}.jpg`, blob, 'image/jpeg');
+}
+
 /** Chat photo: {userId}/chat/{ts}.jpg (EXIF already stripped by pickImage). */
 export async function uploadChatImage(userId: string, image: PickedImage): Promise<string> {
   const blob = await (await fetch(image.uri)).blob();

@@ -28,6 +28,8 @@ import { gradient, radii, spacing } from '@/theme';
 import { useTheme, type ThemeMode } from '@/theme/ThemeProvider';
 
 const menu: { icon: keyof typeof Ionicons.glyphMap; label: string; route?: string }[] = [
+  { icon: 'people-outline', label: 'Friends', route: '/friends' },
+  { icon: 'grid-outline', label: 'My Groups', route: '/groups' },
   { icon: 'person-circle-outline', label: 'Account Settings' },
   { icon: 'lock-closed-outline', label: 'Privacy Settings', route: '/(main)/privacy' },
   { icon: 'notifications-outline', label: 'Notification Settings' },

@@ -10,12 +10,14 @@ interface IconButtonProps {
   iconSize?: number;
   badge?: boolean;
   style?: ViewStyle;
+  testID?: string;
 }
 
-export function IconButton({ icon, onPress, size = 42, iconSize = 20, badge, style }: IconButtonProps) {
+export function IconButton({ icon, onPress, size = 42, iconSize = 20, badge, style, testID }: IconButtonProps) {
   const { colors } = useTheme();
   return (
     <Pressable
+      testID={testID}
       onPress={onPress}
       style={[
         {
