@@ -94,6 +94,7 @@
 ## Phase 9 — Release
 - [ ] Release checklist (`PLAN.md` §23) completed
 - [ ] Android build (API 36), icon, screenshots, store listing (see `docs/PLAY-SUBMISSION.md` §5–7)
+- [ ] **F-Droid official listing** (user's choice 2026-12-11): repo **public** ✅ + MIT ✅ + history scrubbed ✅ + fastlane metadata ✅ + `docs/FDROID.md` guide ✅; left: commit `android/` via prebuild + verify `gradlew assembleRelease`, phone screenshots, tag v1.0.0, MR to fdroiddata (yml drafted in FDROID.md §3)
 - [x] Privacy policy + Terms: **in-app screens live** (`/legal/privacy`, `/legal/terms`, wired from welcome + sign-up consent)
 - [ ] Privacy policy **hosted URL** + Play Console data safety + IARC questionnaire (answers ready in `docs/PLAY-SUBMISSION.md` §1–3)
 - [x] Account deletion: **in-app + backend live & verified** (Profile → Delete account → media purge + `delete_my_account()` RPC, migration 0012)
