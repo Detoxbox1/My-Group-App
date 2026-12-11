@@ -12,10 +12,14 @@ interface DialogProps {
   title: string;
   message: string;
   onClose: () => void;
+  /** When set, shows Cancel + this confirm button instead of "Got it". */
+  confirmLabel?: string;
+  onConfirm?: () => void;
+  danger?: boolean;
 }
 
 /** Small centered modal for honest roadmap notes ("this ships in v1.5"). */
-export function Dialog({ visible, icon = 'time-outline', title, message, onClose }: DialogProps) {
+export function Dialog({ visible, icon = 'time-outline', title, message, onClose, confirmLabel, onConfirm, danger }: DialogProps) {
   const { colors } = useTheme();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
@@ -57,7 +61,21 @@ export function Dialog({ visible, icon = 'time-outline', title, message, onClose
             <AppText variant="caption" tone="secondary" style={{ textAlign: 'center', marginBottom: spacing.xl }}>
               {message}
             </AppText>
-            <Button label="Got it" small onPress={onClose} />
+            {confirmLabel && onConfirm ? (
+              <View style={{ flexDirection: 'row', gap: spacing.md }}>
+                <Button label="Cancel" small variant="ghost" onPress={onClose} />
+                <Button
+                  label={confirmLabel}
+                  small
+                  variant={danger ? 'danger' : 'primary'}
+                  onPress={() => {
+                    onConfirm();
+                  }}
+                />
+              </View>
+            ) : (
+              <Button label="Got it" small onPress={onClose} />
+            )}
           </View>
         </Pressable>
       </Pressable>

@@ -1,29 +1,38 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Modal, Pressable, View } from 'react-native';
 
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Dialog } from '@/components/ui/dialog';
 import { IconButton } from '@/components/ui/icon-button';
 import { Screen } from '@/components/ui/screen';
 import { SearchBar } from '@/components/ui/search-bar';
 import { AppText } from '@/components/ui/text';
 import {
+  addGroupMember,
+  deleteGroup,
   formatTime,
+  getConversationMeta,
   isOnline,
+  leaveGroup,
   listConversations,
   listGroupMembers,
   listMediaMessages,
+  removeGroupMember,
   searchMessages,
   setConversationFlags,
+  setGroupMemberRole,
   type GroupMember,
+  type GroupMeta,
   type MediaItem,
   type SearchHit,
 } from '@/lib/chat';
-import { getRelationship, type Relationship } from '@/lib/friends';
+import { getRelationship, searchUsers, type Relationship, type UserCard } from '@/lib/friends';
 import { blockUser, colorForId, initialsOf, unblockUser } from '@/lib/profiles';
+import { getSupabase } from '@/lib/supabase';
 import { radii, spacing } from '@/theme';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -47,13 +56,23 @@ export default function ChatInfo() {
   const [searched, setSearched] = useState(false);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
+  const [meta, setMeta] = useState<GroupMeta | null>(null);
+  const [meId, setMeId] = useState('');
+  const [memberSheet, setMemberSheet] = useState<GroupMember | null>(null);
+  const [addOpen, setAddOpen] = useState(false);
+  const [addQuery, setAddQuery] = useState('');
+  const [addResults, setAddResults] = useState<UserCard[]>([]);
+  const [confirmKind, setConfirmKind] = useState<'leave' | 'delete' | null>(null);
 
   const load = useCallback(async () => {
     try {
       const mediaItems = await listMediaMessages(convId);
       setMedia(mediaItems);
+      const data = (await getSupabase()?.auth.getUser())?.data ?? null;
+      setMeId(data?.user?.id ?? '');
       if (type === 'group') {
         setMembers(await listGroupMembers(convId));
+        setMeta(await getConversationMeta(convId));
       } else {
         const row = (await listConversations()).find((c) => c.conversation_id === convId);
         setMuted(!!row?.muted);
@@ -115,6 +134,90 @@ export default function ChatInfo() {
     } catch (e) {
       setNote(e instanceof Error ? e.message : 'Could not update block.');
     } finally {
+      setBusy(false);
+    }
+  }
+
+  async function refreshGroup() {
+    setMembers(await listGroupMembers(convId));
+    setMeta(await getConversationMeta(convId));
+  }
+
+  async function changeRole(m: GroupMember, role: 'admin' | 'member') {
+    setMemberSheet(null);
+    setBusy(true);
+    try {
+      await setGroupMemberRole(convId, m.user_id, role);
+      await refreshGroup();
+      setNote(role === 'admin' ? `${m.full_name ?? 'Member'} is now an admin.` : `${m.full_name ?? 'Member'} is now a member.`);
+    } catch (e) {
+      setNote(e instanceof Error ? e.message : 'Could not change role.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function removeMember(m: GroupMember) {
+    setMemberSheet(null);
+    setBusy(true);
+    try {
+      await removeGroupMember(convId, m.user_id);
+      await refreshGroup();
+      setNote(`${m.full_name ?? 'Member'} was removed.`);
+    } catch (e) {
+      setNote(e instanceof Error ? e.message : 'Could not remove member.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function runAddSearch() {
+    const q = addQuery.trim();
+    if (!q) return;
+    try {
+      const res = await searchUsers(q);
+      setAddResults(res.filter((u) => !members.some((m) => m.user_id === u.id)));
+    } catch {
+      setNote('Search failed — try again.');
+    }
+  }
+
+  async function addMember(u: UserCard) {
+    setAddOpen(false);
+    setAddQuery('');
+    setAddResults([]);
+    setBusy(true);
+    try {
+      await addGroupMember(convId, u.id);
+      await refreshGroup();
+      setNote(`${u.full_name ?? u.username ?? 'User'} was added.`);
+    } catch (e) {
+      setNote(e instanceof Error ? e.message : 'Could not add member.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function doLeave() {
+    setConfirmKind(null);
+    setBusy(true);
+    try {
+      await leaveGroup(convId);
+      router.replace('/groups');
+    } catch (e) {
+      setNote(e instanceof Error ? e.message : 'Could not leave group.');
+      setBusy(false);
+    }
+  }
+
+  async function doDelete() {
+    setConfirmKind(null);
+    setBusy(true);
+    try {
+      await deleteGroup(convId);
+      router.replace('/groups');
+    } catch (e) {
+      setNote(e instanceof Error ? e.message : 'Could not delete group.');
       setBusy(false);
     }
   }
@@ -225,30 +328,66 @@ export default function ChatInfo() {
           <AppText variant="caption" style={{ marginBottom: spacing.md }}>
             Members ({members.length})
           </AppText>
-          {members.map((m) => (
-            <View key={m.user_id} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: spacing.sm, gap: spacing.md }}>
-              <Avatar initials={initialsOf(m.full_name ?? 'U')} color={colorForId(m.user_id)} uri={m.avatar_url} size={40} />
-              <View style={{ flex: 1 }}>
-                <AppText variant="caption">{m.full_name ?? 'Member'}</AppText>
-                <AppText variant="tiny" tone="secondary">
-                  @{m.username ?? 'user'}
-                </AppText>
-              </View>
-              {m.role !== 'member' ? (
-                <View
-                  style={{
-                    backgroundColor: colors.inputBg,
-                    borderRadius: radii.pill,
-                    paddingHorizontal: spacing.md,
-                    paddingVertical: 3,
-                  }}>
-                  <AppText variant="tiny" tone="primary">
-                    {m.role}
+          {members.map((m) => {
+            // Owner/admin can manage others; nobody manages the owner.
+            const manageable =
+              !!meta?.myRole &&
+              m.user_id !== meId &&
+              m.role !== 'owner' &&
+              (meta.myRole === 'owner' || m.role === 'member');
+            return (
+              <Pressable
+                key={m.user_id}
+                onPress={() => {
+                  if (manageable) setMemberSheet(m);
+                }}
+                style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: spacing.sm, gap: spacing.md }}>
+                <Avatar initials={initialsOf(m.full_name ?? 'U')} color={colorForId(m.user_id)} uri={m.avatar_url} size={40} />
+                <View style={{ flex: 1 }}>
+                  <AppText variant="caption">{m.full_name ?? 'Member'}</AppText>
+                  <AppText variant="tiny" tone="secondary">
+                    @{m.username ?? 'user'}
                   </AppText>
                 </View>
-              ) : null}
-            </View>
-          ))}
+                {m.role !== 'member' ? (
+                  <View
+                    style={{
+                      backgroundColor: colors.inputBg,
+                      borderRadius: radii.pill,
+                      paddingHorizontal: spacing.md,
+                      paddingVertical: 3,
+                    }}>
+                    <AppText variant="tiny" tone="primary">
+                      {m.role}
+                    </AppText>
+                  </View>
+                ) : null}
+                {manageable ? <Ionicons name="chevron-down" size={16} color={colors.textSecondary} /> : null}
+              </Pressable>
+            );
+          })}
+          {meta?.myRole === 'owner' || meta?.myRole === 'admin' ? (
+            <Pressable
+              onPress={() => setAddOpen(true)}
+              style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: spacing.md, gap: spacing.md }}>
+              <View
+                style={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: 20,
+                  borderWidth: 1,
+                  borderStyle: 'dashed',
+                  borderColor: colors.border,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}>
+                <Ionicons name="person-add-outline" size={18} color={colors.primary} />
+              </View>
+              <AppText variant="caption" tone="primary">
+                Add member
+              </AppText>
+            </Pressable>
+          ) : null}
         </Card>
       ) : null}
 
@@ -257,6 +396,30 @@ export default function ChatInfo() {
         <AppText variant="caption" style={{ marginBottom: spacing.sm }}>
           Settings
         </AppText>
+        {type === 'group' && (meta?.myRole === 'owner' || meta?.myRole === 'admin') ? (
+          <Pressable
+            onPress={() =>
+              router.push({
+                pathname: '/(main)/group-settings',
+                params: {
+                  id: convId,
+                  title: meta?.title ?? name,
+                  description: meta?.description ?? '',
+                  avatar: meta?.avatarUrl ?? '',
+                  cover: meta?.coverUrl ?? '',
+                  privacy: meta?.privacy ?? 'private',
+                  announcements: meta?.announcementsOnly ? '1' : '',
+                },
+              })
+            }
+            style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: spacing.md, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+            <Ionicons name="settings-outline" size={20} color={colors.textSecondary} />
+            <AppText variant="body" style={{ flex: 1, marginLeft: spacing.md }}>
+              Group settings
+            </AppText>
+            <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
+          </Pressable>
+        ) : null}
         <Pressable onPress={toggleMute} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: spacing.md }}>
           <Ionicons name={muted ? 'notifications-off' : 'notifications-outline'} size={20} color={colors.textSecondary} />
           <AppText variant="body" style={{ flex: 1, marginLeft: spacing.md }}>
@@ -299,6 +462,162 @@ export default function ChatInfo() {
           </AppText>
         </Card>
       ) : null}
+
+      {/* Danger zone (groups) */}
+      {type === 'group' ? (
+        <Card style={{ marginTop: spacing.lg, marginBottom: spacing.xxl }}>
+          <AppText variant="caption" style={{ marginBottom: spacing.md }}>
+            Group
+          </AppText>
+          <Button
+            label="Leave group"
+            small
+            variant="ghost"
+            disabled={busy}
+            onPress={() => setConfirmKind('leave')}
+          />
+          {meta?.myRole === 'owner' ? (
+            <View style={{ marginTop: spacing.md }}>
+              <Button
+                label="Delete group"
+                small
+                variant="danger"
+                disabled={busy}
+                onPress={() => setConfirmKind('delete')}
+              />
+            </View>
+          ) : null}
+          <AppText variant="tiny" tone="secondary" style={{ marginTop: spacing.sm }}>
+            {meta?.myRole === 'owner'
+              ? 'Leaving hands ownership to the earliest admin. Deleting removes the group for everyone.'
+              : 'You can leave anytime — the group stays for everyone else.'}
+          </AppText>
+        </Card>
+      ) : null}
+
+      {/* Member actions (owner/admin only) */}
+      <Modal visible={!!memberSheet} transparent animationType="fade" onRequestClose={() => setMemberSheet(null)}>
+        <Pressable
+          style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'flex-end' }}
+          onPress={() => setMemberSheet(null)}>
+          <Pressable onPress={() => {}}>
+            <View
+              style={{
+                backgroundColor: colors.surface,
+                borderTopLeftRadius: radii.xl,
+                borderTopRightRadius: radii.xl,
+                padding: spacing.xl,
+                paddingBottom: spacing.xxxl,
+              }}>
+              <AppText variant="bodyBold" style={{ marginBottom: spacing.md }}>
+                {memberSheet?.full_name ?? 'Member'}
+              </AppText>
+              {memberSheet && meta?.myRole === 'owner' && memberSheet.role === 'member' ? (
+                <Pressable onPress={() => changeRole(memberSheet, 'admin')} style={{ paddingVertical: spacing.md }}>
+                  <AppText variant="body" tone="primary">
+                    Make admin
+                  </AppText>
+                </Pressable>
+              ) : null}
+              {memberSheet && meta?.myRole === 'owner' && memberSheet.role === 'admin' ? (
+                <Pressable onPress={() => changeRole(memberSheet, 'member')} style={{ paddingVertical: spacing.md }}>
+                  <AppText variant="body">
+                    Remove admin
+                  </AppText>
+                </Pressable>
+              ) : null}
+              {memberSheet && (meta?.myRole === 'owner' || memberSheet.role === 'member') ? (
+                <Pressable onPress={() => removeMember(memberSheet)} style={{ paddingVertical: spacing.md }}>
+                  <AppText variant="body" tone="danger">
+                    Remove from group
+                  </AppText>
+                </Pressable>
+              ) : null}
+              <Pressable onPress={() => setMemberSheet(null)} style={{ paddingVertical: spacing.md }}>
+                <AppText variant="body" tone="secondary">
+                  Cancel
+                </AppText>
+              </Pressable>
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      {/* Add member */}
+      <Modal visible={addOpen} transparent animationType="fade" onRequestClose={() => setAddOpen(false)}>
+        <Pressable
+          style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'flex-end' }}
+          onPress={() => setAddOpen(false)}>
+          <Pressable onPress={() => {}}>
+            <View
+              style={{
+                backgroundColor: colors.surface,
+                borderTopLeftRadius: radii.xl,
+                borderTopRightRadius: radii.xl,
+                padding: spacing.xl,
+                paddingBottom: spacing.xxxl,
+                maxHeight: 520,
+              }}>
+              <AppText variant="bodyBold" style={{ marginBottom: spacing.md }}>
+                Add member
+              </AppText>
+              <SearchBar
+                placeholder="Search by username…"
+                value={addQuery}
+                onChangeText={setAddQuery}
+                onSubmitEditing={runAddSearch}
+                returnKeyType="search"
+                autoCapitalize="none"
+              />
+              {addResults.map((u) => (
+                <Pressable
+                  key={u.id}
+                  onPress={() => addMember(u)}
+                  style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: spacing.md, gap: spacing.md }}>
+                  <Avatar initials={initialsOf(u.full_name ?? 'U')} color={colorForId(u.id)} uri={u.avatar_url ?? null} size={36} />
+                  <View style={{ flex: 1 }}>
+                    <AppText variant="caption">{u.full_name ?? 'User'}</AppText>
+                    <AppText variant="tiny" tone="secondary">
+                      @{u.username ?? 'user'}
+                    </AppText>
+                  </View>
+                  <Ionicons name="add-circle-outline" size={22} color={colors.primary} />
+                </Pressable>
+              ))}
+              {addQuery.trim() && addResults.length === 0 ? (
+                <AppText variant="tiny" tone="secondary" style={{ marginTop: spacing.md }}>
+                  No users found.
+                </AppText>
+              ) : null}
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      <Dialog
+        visible={confirmKind === 'leave'}
+        icon="exit-outline"
+        title="Leave this group?"
+        message={
+          meta?.myRole === 'owner'
+            ? 'You are the owner — ownership passes to the earliest admin (or member) before you go.'
+            : 'You will stop receiving messages from this group.'
+        }
+        confirmLabel="Leave"
+        danger
+        onClose={() => setConfirmKind(null)}
+        onConfirm={doLeave}
+      />
+      <Dialog
+        visible={confirmKind === 'delete'}
+        icon="trash-outline"
+        title="Delete this group?"
+        message="Every message and membership is removed for everyone. This cannot be undone."
+        confirmLabel="Delete"
+        danger
+        onClose={() => setConfirmKind(null)}
+        onConfirm={doDelete}
+      />
 
       {note ? (
         <AppText variant="tiny" tone="secondary" style={{ textAlign: 'center', marginBottom: spacing.xl }}>

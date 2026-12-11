@@ -84,6 +84,12 @@ export async function uploadChatImage(userId: string, image: PickedImage): Promi
   return uploadBlob(`${userId}/chat/${Date.now()}.jpg`, blob, 'image/jpeg');
 }
 
+/** Group avatar/cover: {convId}/{kind}/{ts}.jpg. */
+export async function uploadGroupImage(convId: string, kind: 'avatar' | 'cover', image: PickedImage): Promise<string> {
+  const blob = await (await fetch(image.uri)).blob();
+  return uploadBlob(`${convId}/${kind}/${Date.now()}.jpg`, blob, 'image/jpeg');
+}
+
 /** Voice note: {userId}/chat/{ts}.{ext}. */
 export async function uploadVoiceNote(userId: string, localUri: string, ext: string): Promise<string> {
   const blob = await (await fetch(localUri)).blob();

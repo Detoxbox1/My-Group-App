@@ -24,6 +24,7 @@ export default function Groups() {
   const [query, setQuery] = useState('');
   const [createOpen, setCreateOpen] = useState(false);
   const [title, setTitle] = useState('');
+  const [desc, setDesc] = useState('');
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
@@ -63,12 +64,13 @@ export default function Groups() {
     setBusy(true);
     setNote('');
     try {
-      const convId = await createGroup(name);
+      const convId = await createGroup(name, desc.trim() || undefined);
       for (const userId of selected) {
         await addGroupMember(convId, userId).catch(() => {}); // best effort per member
       }
       setCreateOpen(false);
       setTitle('');
+      setDesc('');
       setSelected(new Set());
       await load();
       router.push({ pathname: '/(main)/chat/[id]', params: { id: convId, name, avatar: '', otherId: '', lastSeen: '' } });
@@ -225,6 +227,24 @@ export default function Groups() {
                 onChangeText={setTitle}
                 style={{ color: colors.text, fontSize: 15, paddingVertical: spacing.md }}
                 maxLength={80}
+              />
+            </View>
+
+            <View
+              style={{
+                marginTop: spacing.md,
+                borderWidth: 1,
+                borderRadius: radii.md,
+                borderColor: colors.border,
+                paddingHorizontal: spacing.lg,
+              }}>
+              <TextInput
+                placeholder="Description (optional)"
+                placeholderTextColor={colors.textSecondary}
+                value={desc}
+                onChangeText={setDesc}
+                style={{ color: colors.text, fontSize: 15, paddingVertical: spacing.md }}
+                maxLength={200}
               />
             </View>
 

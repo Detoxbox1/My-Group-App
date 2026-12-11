@@ -181,13 +181,10 @@ export async function editMessage(messageId: string, content: string): Promise<v
   if (error) throw new Error(error.message);
 }
 
-/** Soft-delete my message. */
+/** Soft-delete a message (own always; owner/admin may moderate in groups). */
 export async function deleteMessage(messageId: string): Promise<void> {
   const supabase = getSupabase();
-  const { error } = await supabase
-    .from('messages')
-    .update({ deleted_at: new Date().toISOString(), content: null })
-    .eq('id', messageId);
+  const { error } = await supabase.rpc('delete_message', { msg_id: messageId });
   if (error) throw new Error(error.message);
 }
 
@@ -325,4 +322,133 @@ export function formatDay(iso: string): string {
 export function isOnline(lastSeen: string | null): boolean {
   if (!lastSeen) return false;
   return Date.now() - new Date(lastSeen).getTime() < 5 * 60 * 1000;
+}
+
+// ============ Phase 5 — group management (migration 0010) ============
+
+export interface GroupMeta {
+  id: string;
+  type: 'private' | 'group';
+  title: string | null;
+  description: string | null;
+  avatarUrl: string | null;
+  coverUrl: string | null;
+  privacy: string;
+  announcementsOnly: boolean;
+  pinnedMessageId: string | null;
+  pinnedContent: string | null;
+  myRole: 'owner' | 'admin' | 'member' | null;
+}
+
+/** Conversation meta + my role + pinned message preview (one call). */
+export async function getConversationMeta(conversationId: string): Promise<GroupMeta> {
+  const supabase = getSupabase();
+  const me = (await supabase.auth.getUser()).data.user?.id;
+  const [{ data: conv, error: cErr }, { data: part }, { data: pin }] = await Promise.all([
+    supabase
+      .from('conversations')
+      .select('id, type, title, description, avatar_url, cover_url, privacy, announcements_only, pinned_message_id')
+      .eq('id', conversationId)
+      .single(),
+    supabase
+      .from('conversation_participants')
+      .select('role')
+      .eq('conversation_id', conversationId)
+      .eq('user_id', me ?? '')
+      .maybeSingle(),
+    supabase
+      .from('conversations')
+      .select('pinned_message:messages!conversations_pinned_message_id_fkey(id, content, sender_id)')
+      .eq('id', conversationId)
+      .maybeSingle(),
+  ]);
+  if (cErr) throw new Error(cErr.message);
+  const pinned = (pin as { pinned_message?: { id: string; content: string | null; sender_id: string } | null } | null)?.pinned_message ?? null;
+  return {
+    id: String(conv.id),
+    type: conv.type === 'group' ? 'group' : 'private',
+    title: conv.title ?? null,
+    description: conv.description ?? null,
+    avatarUrl: conv.avatar_url ?? null,
+    coverUrl: conv.cover_url ?? null,
+    privacy: String(conv.privacy ?? 'private'),
+    announcementsOnly: !!conv.announcements_only,
+    pinnedMessageId: conv.pinned_message_id ?? null,
+    pinnedContent: pinned?.content ?? null,
+    myRole: (part?.role as GroupMeta['myRole']) ?? null,
+  };
+}
+
+/** Owner: promote/demote a member (admin | member). */
+export async function setGroupMemberRole(
+  conversationId: string,
+  userId: string,
+  role: 'admin' | 'member'
+): Promise<void> {
+  const supabase = getSupabase();
+  const { error } = await supabase.rpc('set_group_member_role', {
+    conv: conversationId,
+    target: userId,
+    new_role: role,
+  });
+  if (error) throw new Error(error.message);
+}
+
+/** Owner removes anyone but the owner; admins remove plain members. */
+export async function removeGroupMember(conversationId: string, userId: string): Promise<void> {
+  const supabase = getSupabase();
+  const { error } = await supabase.rpc('remove_group_member', {
+    conv: conversationId,
+    target: userId,
+  });
+  if (error) throw new Error(error.message);
+}
+
+/** Leave a group (owner hands ownership to the earliest admin/member). */
+export async function leaveGroup(conversationId: string): Promise<void> {
+  const supabase = getSupabase();
+  const { error } = await supabase.rpc('leave_group', { conv: conversationId });
+  if (error) throw new Error(error.message);
+}
+
+/** Owner deletes the whole group. */
+export async function deleteGroup(conversationId: string): Promise<void> {
+  const supabase = getSupabase();
+  const { error } = await supabase.rpc('delete_group', { conv: conversationId });
+  if (error) throw new Error(error.message);
+}
+
+/** Owner/admin edit the group profile. */
+export async function updateGroupProfile(
+  conversationId: string,
+  patch: {
+    title: string;
+    description?: string | null;
+    avatarUrl?: string | null;
+    coverUrl?: string | null;
+    privacy?: 'private' | 'public';
+    announcementsOnly?: boolean;
+  }
+): Promise<void> {
+  const supabase = getSupabase();
+  const { error } = await supabase.rpc('update_group_profile', {
+    conv: conversationId,
+    p_title: patch.title,
+    p_description: patch.description ?? null,
+    p_avatar_url: patch.avatarUrl ?? null,
+    p_cover_url: patch.coverUrl ?? null,
+    p_privacy: patch.privacy ?? 'private',
+    p_announcements_only: patch.announcementsOnly ?? false,
+  });
+  if (error) throw new Error(error.message);
+}
+
+/** Owner/admin pin a message (null unpins). One pin per group. */
+export async function pinMessage(conversationId: string, messageId: string | null): Promise<void> {
+  const supabase = getSupabase();
+  const { error } = await supabase.rpc('pin_message', {
+    conv: conversationId,
+    msg: messageId,
+  });
+  if (error) throw new Error(error.message);
 }

@@ -27,13 +27,16 @@ import {
   formatDay,
   formatTime,
   forwardMessage,
+  getConversationMeta,
   isOnline,
   listConversations,
   markRead,
+  pinMessage,
   sendMediaMessage,
   sendMessage,
   toggleReaction,
   type ConversationRow,
+  type GroupMeta,
   type MessageRow,
   type Reaction,
 } from '@/lib/chat';
@@ -200,6 +203,8 @@ export default function ChatRoom() {
   const [forwardMsg, setForwardMsg] = useState<MessageRow | null>(null);
   const [forwardList, setForwardList] = useState<ConversationRow[]>([]);
   const [forwardLoading, setForwardLoading] = useState(false);
+  const [gMeta, setGMeta] = useState<GroupMeta | null>(null);
+  const listRef = useRef<FlatList<MessageRow>>(null);
   const lastTypingSent = useRef(0);
   const typingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const recTimer = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -522,6 +527,43 @@ export default function ChatRoom() {
 
   useEffect(() => () => clearRecTimer(), []);
 
+  // Group meta (role, pins, announcements) — cheap, one call.
+  useEffect(() => {
+    const t = setTimeout(() => {
+      getConversationMeta(convId)
+        .then(setGMeta)
+        .catch(() => {});
+    }, 0);
+    return () => clearTimeout(t);
+  }, [convId]);
+
+  const canModerate =
+    gMeta?.type === 'group' && (gMeta?.myRole === 'owner' || gMeta?.myRole === 'admin');
+  const announcementsLocked =
+    gMeta?.type === 'group' && gMeta?.announcementsOnly && gMeta?.myRole !== 'owner' && gMeta?.myRole !== 'admin';
+
+  async function handlePin(m: MessageRow) {
+    const unpin = gMeta?.pinnedMessageId === m.id;
+    setActionMsg(null);
+    try {
+      await pinMessage(convId, unpin ? null : m.id);
+      setGMeta(await getConversationMeta(convId));
+      setNote(unpin ? 'Unpinned.' : 'Pinned to the top of the chat 📌');
+    } catch (e) {
+      setNote(e instanceof Error ? e.message : 'Could not update pin.');
+    }
+  }
+
+  function scrollToMessage(id: string) {
+    const index = messages.findIndex((m) => m.id === id);
+    if (index < 0) return;
+    try {
+      listRef.current?.scrollToIndex({ index, viewPosition: 0.5, animated: true });
+    } catch {
+      /* off-screen or not measured — ignore */
+    }
+  }
+
   function handleDelete(m: MessageRow) {
     if (m.sender_id !== meId || m.deleted_at) return;
     deleteMessage(m.id)
@@ -815,12 +857,38 @@ export default function ChatRoom() {
           </Pressable>
         </View>
 
+        {/* Pinned message banner (tap to jump) */}
+        {gMeta?.type === 'group' && gMeta.pinnedMessageId ? (
+          <Pressable
+            onPress={() => scrollToMessage(gMeta.pinnedMessageId ?? '')}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: spacing.sm,
+              marginHorizontal: spacing.lg,
+              marginBottom: spacing.sm,
+              paddingHorizontal: spacing.lg,
+              paddingVertical: spacing.sm,
+              backgroundColor: colors.inputBg,
+              borderRadius: radii.md,
+              borderLeftWidth: 3,
+              borderLeftColor: colors.primary,
+            }}>
+            <Ionicons name="pin" size={14} color={colors.primary} />
+            <AppText variant="tiny" numberOfLines={1} style={{ flex: 1 }}>
+              {gMeta.pinnedContent ?? 'Pinned message'}
+            </AppText>
+          </Pressable>
+        ) : null}
+
         {/* Messages */}
         <FlatList
+          ref={listRef}
           data={messages}
           inverted
           keyExtractor={(m) => m.id}
           renderItem={renderItem}
+          onScrollToIndexFailed={() => {}}
           contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.lg }}
           keyboardShouldPersistTaps="handled"
           ListEmptyComponent={
@@ -923,7 +991,24 @@ export default function ChatRoom() {
             </View>
           ) : null}
 
-          {recording ? (
+          {announcementsLocked ? (
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: spacing.sm,
+                paddingHorizontal: spacing.lg,
+                paddingVertical: spacing.lg,
+                borderTopWidth: 1,
+                borderTopColor: colors.border,
+              }}>
+              <Ionicons name="megaphone-outline" size={16} color={colors.textSecondary} />
+              <AppText variant="tiny" tone="secondary">
+                Announcements mode — only owners and admins can send messages.
+              </AppText>
+            </View>
+          ) : recording ? (
             <View
               style={{
                 flexDirection: 'row',
@@ -1109,7 +1194,16 @@ export default function ChatRoom() {
                     }}
                   />
                 ) : null}
-                {actionMsg?.sender_id === meId && !actionMsg?.deleted_at ? (
+                {canModerate && actionMsg && !actionMsg.deleted_at ? (
+                  <ActionChip
+                    icon="pin-outline"
+                    label={gMeta?.pinnedMessageId === actionMsg.id ? 'Unpin' : 'Pin'}
+                    onPress={() => {
+                      if (actionMsg) handlePin(actionMsg);
+                    }}
+                  />
+                ) : null}
+                {(actionMsg?.sender_id === meId || canModerate) && !actionMsg?.deleted_at ? (
                   <ActionChip
                     icon="trash-outline"
                     label="Delete"

@@ -11,6 +11,7 @@ export default function MainLayout() {
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="chat/[id]" />
       <Stack.Screen name="chat-info" />
+      <Stack.Screen name="group-settings" />
       <Stack.Screen name="new-chat" />
       <Stack.Screen name="edit-profile" />
       <Stack.Screen name="privacy" />
