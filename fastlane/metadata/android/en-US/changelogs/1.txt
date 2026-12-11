@@ -1,0 +1,1 @@
+First release: private DMs and group chats with media and voice notes, replies, edits, reactions, seen states, search, pins and announcements mode, friend requests, block and privacy controls, in-app Terms & Privacy, and full account deletion.

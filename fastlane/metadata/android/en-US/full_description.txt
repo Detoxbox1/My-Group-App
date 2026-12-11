@@ -1,0 +1,9 @@
+My Group is a private social app for you and your friends. Chat one-to-one or in groups, share photos and voice notes, reply and react, pin important messages, and keep everyone close.
+
+- Fast private messaging with read receipts and typing indicators
+- Group chats with roles, pinned messages, and announcements mode
+- Photos and voice notes, replies, edits, reactions, and search
+- Friend requests and full control: block, mute, and privacy settings
+- You own your data - delete your account anytime, right in the app
+
+Made for real friends. No ads. No data selling. 13+.

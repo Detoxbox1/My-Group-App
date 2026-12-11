@@ -114,7 +114,7 @@
 - 2026-12-09 — **Phase 1 designs APPROVED and locked**
 - 2026-12-09 — App runs demo mode until keys in `.env` (now live)
 - 2026-12-09 — Email codes via `{{ .Token }}`; verify accepts `signup` + `magiclink` types
-- 2026-12-09 — Test account `[REDACTED]` created via API (temp password set — owner should change)
+- 2026-12-09 — Test account created via API (temp password rotated since)
 
 ## Blockers / Owner Actions
 - [x] ~~Supabase keys into `.env`~~ ✅ done

@@ -78,9 +78,15 @@ async function mustPass(name, fn) {
   }
 }
 
-const A = await login('tanvir@mygroup.test', '[REDACTED]');
-const B = await login('nusrat@mygroup.test', '[REDACTED]');
-const C = await login('rafi@mygroup.test', '[REDACTED]');
+// QA seed-account password comes from the environment — never committed.
+const QA_PASS = process.env.QA_SEED_PASS;
+if (!QA_PASS) {
+  console.error('Set QA_SEED_PASS to the @mygroup.test seed-account password first.');
+  process.exit(1);
+}
+const A = await login('tanvir@mygroup.test', QA_PASS);
+const B = await login('nusrat@mygroup.test', QA_PASS);
+const C = await login('rafi@mygroup.test', QA_PASS);
 
 const me = async (t) => (await fetch(`${SUPA}/auth/v1/user`, { headers: { apikey: KEY, Authorization: `Bearer ${t}` } }).then((r) => r.json())).id;
 const aId2 = await me(A), bId = await me(B), cId = await me(C);

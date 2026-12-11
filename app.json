@@ -11,6 +11,8 @@
       "icon": "./assets/expo.icon"
     },
     "android": {
+      "package": "com.detoxbox.mygroup",
+      "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#07132B",
         "foregroundImage": "./assets/images/android-icon-foreground.png",

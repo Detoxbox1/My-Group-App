@@ -103,17 +103,19 @@ user IDs for ads, crash logs tied to identity for advertising, health/fitness, f
 - Expo SDK 58 / RN 0.88 — already current.
 - **App Signing by Google Play** — enrol automatically (recommended).
 
-## 6. SMTP for OTP emails (REQUIRED before launch)
+## 6. SMTP for OTP emails
 
-Supabase's built-in email is capped at **~2 emails/hour** and only to your team address — OTP login
-will fail for real users. Configure a custom SMTP provider:
+**Status: configured ✅ (Resend, since Phase 2)** — `smtp.resend.com:465`, user `resend`,
+sender name "My Group", custom OTP templates live ("My Group verification code/sign-in
+code/reset code", 8-digit codes). Per-user min interval 60s, ~30 emails/hour.
 
-1. Choose a provider (Resend, Brevo, Mailgun, Amazon SES…). Verify your sending domain.
-2. Supabase Dashboard → **Authentication → Emails/SMTP**: enable custom SMTP, fill host/port/user/
-   password (TLS). Set the *Sender email* to your verified address.
-3. Keep OTP templates short; disable "Confirm email" double-opt-in since the app already verifies
-   via OTP (`email_confirm` handled by the verify screen).
-4. Test: sign up with a real personal email and confirm the 6-digit OTP arrives <1 minute.
+**One step left before real users:** the sender is still Resend's test-mode address
+(`onboarding@resend.dev`), which only delivers to the Resend account owner's own inbox.
+
+1. In Resend: verify your sending domain (e.g. mygroup.app) → DNS records.
+2. Supabase Dashboard → Authentication → Emails/SMTP: set the sender to your verified
+   address (e.g. `My Group <mail@mygroup.app>`), or hand me the address and I'll set it.
+3. Test: sign up with a real personal email and confirm the 8-digit OTP arrives <1 minute.
 
 ## 7. Release checklist
 
