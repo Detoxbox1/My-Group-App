@@ -64,15 +64,15 @@
 - [x] Console-error + failed-request capture (currently 0/0)
 - [ ] Re-run QA after each future feature; keep /home/user/uploads clean (delete qa-*.png after review)
 
-## Phase 5 — Groups
-- [ ] Create group (name, avatar, cover, description, privacy)
-- [ ] Add members by username / invites
-- [ ] Group chat (shared message code path)
-- [ ] Roles: owner / admin / member + permissions
-- [ ] Pinned messages, announcements
-- [ ] Member management (add/remove/promote/demote)
-- [ ] Leave / delete group
-- [ ] Multi-account test → **v1 closed beta**
+## Phase 5 — Groups ✅ *scope APPROVED 2026-12-11 ("full", Chat Info hub)*
+- [x] Create group (name + description at create; avatar/cover/privacy in Group Settings — one entry point each)
+- [x] Add members by username (chat-info → Add member) · *invites/links = v1.5*
+- [x] Group chat (shared message code path)
+- [x] Roles: owner / admin / member + permissions — **DB-enforced** (migration 0010 RPCs + announcements trigger; owner-handover on leave; admin removes members only; owner/admin moderate messages)
+- [x] Pinned messages (one pin/group, banner + tap-to-jump, Pin/Unpin in action sheet) + announcements mode (owner/admin-only send, composer lock UI)
+- [x] Member management (add/remove/promote/demote) in Chat Info hub
+- [x] Leave / delete group (confirm dialogs; owner leave transfers ownership)
+- [x] Multi-account test → **v1 closed beta gate**: `qa/groups-test.mjs` 13/13 green (tanvir owner + nusrat member, full lifecycle in throwaway group) + main suite 17/17 regression, 0 console errors
 
 ## Phase 6 — Stories & Feed *(v1.5)*
 - [ ] Story create · viewer · reactions · privacy · 24h auto-expiry
