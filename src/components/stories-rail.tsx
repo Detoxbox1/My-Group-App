@@ -43,6 +43,7 @@ export function StoriesRail({ stories, myName, myUsername, myAvatar, onAdd, onOp
     byAuthor.set(s.author_id, list);
   }
 
+  const myAuthorId = stories.find((s) => s.is_self)?.author_id ?? '';
   const entries: RailEntry[] = [
     {
       key: 'me',
@@ -52,7 +53,7 @@ export function StoriesRail({ stories, myName, myUsername, myAvatar, onAdd, onOp
       avatar: myAvatar,
       unseen: false,
       mine: true,
-      authorId: '',
+      authorId: myAuthorId,
     },
     ...[...byAuthor.entries()]
       .filter(([id]) => id !== stories.find((s) => s.is_self)?.author_id)
@@ -75,50 +76,59 @@ export function StoriesRail({ stories, myName, myUsername, myAvatar, onAdd, onOp
       style={{ flexGrow: 0 }}
       contentContainerStyle={{ paddingHorizontal: spacing.xl, paddingVertical: spacing.md }}>
       {entries.map((e) => (
-        <Pressable
+        <View
           key={e.key}
-          testID={e.mine ? 'story-add' : 'story-ring'}
-          onPress={() => (e.mine ? onAdd?.() : onOpen?.(e.authorId))}
           style={{ alignItems: 'center', marginRight: spacing.lg, width: 70 }}>
-          <View style={{ padding: 3, borderRadius: 999 }}>
-            {e.unseen ? (
-              <LinearGradient
-                colors={[...gradient.brand]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={{ padding: 2.5, borderRadius: 999 }}>
-                <Avatar initials={e.initials} color={e.color} uri={e.avatar} size={56} />
-              </LinearGradient>
-            ) : (
-              <View style={{ padding: 2.5, borderRadius: 999, borderWidth: 2, borderColor: colors.border }}>
-                <Avatar initials={e.initials} color={e.color} uri={e.avatar} size={56} />
-              </View>
-            )}
-            {e.mine ? (
-              <View
-                style={{
-                  position: 'absolute',
-                  right: -2,
-                  bottom: -2,
-                  width: 22,
-                  height: 22,
-                  borderRadius: 11,
-                  backgroundColor: colors.primary,
-                  borderWidth: 2,
-                  borderColor: colors.background,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}>
-                <AppText variant="caption" tone="white" style={{ lineHeight: 14 }}>
-                  +
-                </AppText>
-              </View>
-            ) : null}
-          </View>
-          <AppText variant="caption" tone="secondary" numberOfLines={1} style={{ marginTop: 2, maxWidth: 66 }}>
-            {e.label}
-          </AppText>
-        </Pressable>
+          <Pressable
+            testID={e.mine ? 'story-ring-own' : 'story-ring'}
+            onPress={() => {
+              // ring opens the viewer; with no stories of your own the ring adds one
+              if (e.authorId) onOpen?.(e.authorId);
+              else onAdd?.();
+            }}
+            style={{ alignItems: 'center' }}>
+            <View style={{ padding: 3, borderRadius: 999 }}>
+              {e.unseen ? (
+                <LinearGradient
+                  colors={[...gradient.brand]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={{ padding: 2.5, borderRadius: 999 }}>
+                  <Avatar initials={e.initials} color={e.color} uri={e.avatar} size={56} />
+                </LinearGradient>
+              ) : (
+                <View style={{ padding: 2.5, borderRadius: 999, borderWidth: 2, borderColor: colors.border }}>
+                  <Avatar initials={e.initials} color={e.color} uri={e.avatar} size={56} />
+                </View>
+              )}
+            </View>
+            <AppText variant="caption" tone="secondary" numberOfLines={1} style={{ marginTop: 2, maxWidth: 66 }}>
+              {e.label}
+            </AppText>
+          </Pressable>
+          {e.mine ? (
+            <Pressable
+              testID="story-add"
+              onPress={() => onAdd?.()}
+              style={{
+                position: 'absolute',
+                right: 4,
+                top: 46,
+                width: 22,
+                height: 22,
+                borderRadius: 11,
+                backgroundColor: colors.primary,
+                borderWidth: 2,
+                borderColor: colors.background,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}>
+              <AppText variant="caption" tone="white" style={{ lineHeight: 14 }}>
+                +
+              </AppText>
+            </Pressable>
+          ) : null}
+        </View>
       ))}
     </ScrollView>
   );

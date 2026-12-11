@@ -85,7 +85,7 @@ function supabase() {
   return s;
 }
 
-async function userId(): Promise<string> {
+export async function userId(): Promise<string> {
   const {
     data: { user },
   } = await supabase().auth.getUser();

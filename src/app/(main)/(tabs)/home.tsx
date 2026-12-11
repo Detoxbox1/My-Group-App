@@ -136,8 +136,8 @@ export default function FeedHome() {
           myName={me?.full_name ?? ''}
           myUsername={me?.username ?? ''}
           myAvatar={me?.avatar_url ?? null}
-          onAdd={() => router.push('/compose')} // B3 wires the story composer
-          onOpen={(authorId) => router.push({ pathname: '/user/[id]', params: { id: authorId } })}
+          onAdd={() => router.push('/story/create')}
+          onOpen={(authorId) => router.push({ pathname: '/story/[id]', params: { id: authorId } })}
         />
       </ScrollView>
 

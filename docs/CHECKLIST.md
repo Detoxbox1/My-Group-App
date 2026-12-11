@@ -75,9 +75,9 @@
 - [x] Multi-account test → **v1 closed beta gate**: `qa/groups-test.mjs` 13/13 green (tanvir owner + nusrat member, full lifecycle in throwaway group) + main suite 17/17 regression, 0 console errors
 
 ## Phase 6 — Stories & Feed *(v1.5)*
-- [ ] Story create · viewer · reactions · privacy · 24h auto-expiry
-- [ ] News feed + create post (text/photo/video, location, audience)
-- [ ] Likes, comments, replies, polls
+- [x] Story create · viewer · 24h auto-expiry · privacy (`story_privacy`) — **B3 built + QA GREEN 2026-12-11** (mockup A2/A3: photo + tap-to-edit text + ≤30 s voice, segmented viewer, reply→DM, ❤️, author viewer list, delete; `qa/story-test.mjs` 14-step multi-account incl. web voice recording)
+- [x] News feed + create post (text/photo/poll, audience friends|followers) — **B2 built + QA GREEN 2026-12-11** (video/location deferred post-v1.5)
+- [x] Likes, comments, polls (feed + chat-message polls; single-choice replace semantics) — **B2**, `qa/feed-test.mjs` 18-step green
 
 ## Phase 7 — Notifications & Admin
 - [ ] Push notifications (Expo Notifications, ID-only payloads)

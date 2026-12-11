@@ -101,3 +101,15 @@ export async function uploadVoiceNote(userId: string, localUri: string, ext: str
   const blob = await (await fetch(localUri)).blob();
   return uploadBlob(`${userId}/chat/${Date.now()}.${ext}`, blob, blob.type || 'audio/webm');
 }
+
+/** Story photo: {userId}/story/{ts}.jpg (own-folder storage policy). */
+export async function uploadStoryImage(userId: string, image: PickedImage): Promise<string> {
+  const blob = await (await fetch(image.uri)).blob();
+  return uploadBlob(`${userId}/story/${Date.now()}.jpg`, blob, 'image/jpeg');
+}
+
+/** Story voice note: {userId}/story/{ts}.{ext} (max 30 s enforced by the composer). */
+export async function uploadStoryVoice(userId: string, localUri: string, ext: string): Promise<string> {
+  const blob = await (await fetch(localUri)).blob();
+  return uploadBlob(`${userId}/story/${Date.now()}.${ext}`, blob, blob.type || 'audio/webm');
+}
