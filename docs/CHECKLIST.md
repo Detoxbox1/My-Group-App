@@ -86,14 +86,19 @@
 - [ ] Moderation + audit logs
 
 ## Phase 8 — Hardening
-- [ ] Security audit (RLS matrix with 2+ test accounts)
-- [ ] Rate limiting verified · performance pass · beta bug fixes
+- [x] RLS live test suite (**`scripts/rls-tests.mjs` — 25/25 checks, 3 seeded accounts, self-cleaning**, verified 2026-12-11)
+- [x] Rate limiting live (migration **0011**: 30 msgs/min + 20 friend-req/day triggers; verified by probe) + block-stops-friend-requests (DB trigger, verified both directions)
+- [ ] Full security audit pass (PLAN §23 matrix) before Play submission
+- [ ] Performance pass · beta bug fixes
 
 ## Phase 9 — Release
 - [ ] Release checklist (`PLAN.md` §23) completed
-- [ ] Android build (API 36), icon, screenshots, store listing
-- [ ] Privacy policy + data safety + content rating
-- [ ] Account deletion (in-app + web page)
+- [ ] Android build (API 36), icon, screenshots, store listing (see `docs/PLAY-SUBMISSION.md` §5–7)
+- [x] Privacy policy + Terms: **in-app screens live** (`/legal/privacy`, `/legal/terms`, wired from welcome + sign-up consent)
+- [ ] Privacy policy **hosted URL** + Play Console data safety + IARC questionnaire (answers ready in `docs/PLAY-SUBMISSION.md` §1–3)
+- [x] Account deletion: **in-app + backend live & verified** (Profile → Delete account → media purge + `delete_my_account()` RPC, migration 0012)
+- [ ] Account deletion web fallback page
+- [ ] **SMTP configured** (user's task — guide in `docs/PLAY-SUBMISSION.md` §6; OTP capped at 2/h until then)
 - [ ] Publish!
 
 ## Phase 10 — Future
