@@ -432,6 +432,7 @@ export default function ChatInfo() {
                   id: convId,
                   title: meta?.title ?? name,
                   description: meta?.description ?? '',
+                  rules: meta?.rules ?? '',
                   avatar: meta?.avatarUrl ?? '',
                   cover: meta?.coverUrl ?? '',
                   privacy: meta?.privacy ?? 'private',

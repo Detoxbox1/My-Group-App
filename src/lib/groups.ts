@@ -15,9 +15,13 @@ export interface DiscoverGroup {
   title: string | null;
   description: string | null;
   avatar_url: string | null;
+  cover_url: string | null;
+  rules: string | null;
   category: string | null;
   member_count: number;
   friend_count: number;
+  friend_members: { full_name: string | null; username: string | null; avatar_url: string | null }[];
+  last_activity_at: string | null;
   sample_members: { username: string | null; avatar_url: string | null }[];
 }
 
@@ -214,6 +218,16 @@ export async function decideJoinRequest(requestId: string, approve: boolean): Pr
   });
   if (error) throw new Error(error.message);
   return (data as { status: string }).status as 'approved' | 'declined';
+}
+
+// ---------- public group rules (F2) ----------
+
+export async function updateGroupRules(conversationId: string, rules: string): Promise<void> {
+  const { error } = await supabase().rpc('update_group_rules', {
+    conv: conversationId,
+    p_rules: rules,
+  });
+  if (error) throw new Error(error.message);
 }
 
 // ---------- ownership transfer (H1) ----------

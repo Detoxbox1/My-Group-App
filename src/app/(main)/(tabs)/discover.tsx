@@ -33,8 +33,12 @@ function GroupRow({ g, onJoin }: { g: DiscoverGroup; onJoin: () => void }) {
               title: g.title ?? '',
               description: g.description ?? '',
               avatar: g.avatar_url ?? '',
+              cover: g.cover_url ?? '',
+              rules: g.rules ?? '',
+              activity: g.last_activity_at ?? '',
               members: String(g.member_count),
               friends: String(g.friend_count),
+              friendMembers: JSON.stringify(g.friend_members ?? []),
             },
           })
         }

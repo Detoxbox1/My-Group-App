@@ -129,4 +129,4 @@
 - [x] ~~Owner: decide — keep or revoke the Supabase access token used for migrations~~ ✅ **KEEP** (2026-12-09) — stored at `~/.supabase-pat` (chmod 600, outside all repos); used for all future migrations; revoke anytime at dashboard → Account → Access Tokens
 - [ ] Later: Resend domain verification (needed before real users — `onboarding@resend.dev` only mails your own address)
 - [x] v1.5 B1: social graph + groups v2 DB live (0013+0014) — 53/53 multi-account probe ×2 (follows, audience, polls, stories, invites, requests, discover, transfer)
-- [x] v1.5 B4: Discover + invites + join requests + ownership transfer — mockups F/G/H, migration 0015 live; Playwright 8-step 4-account flow green (`qa/report-b4-regenerate.txt`); story/feed/groups/main regressions green.
+- [x] v1.5 B4: Discover + invites + join requests + ownership transfer — mockups F/G/H, migrations 0015–0016 live; Playwright 8-step 4-account flow green (`qa/report-b4-f2.txt`); story/feed/groups/main regressions green.

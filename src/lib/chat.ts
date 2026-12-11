@@ -331,6 +331,7 @@ export interface GroupMeta {
   type: 'private' | 'group';
   title: string | null;
   description: string | null;
+  rules: string | null;
   avatarUrl: string | null;
   coverUrl: string | null;
   privacy: string;
@@ -348,7 +349,7 @@ export async function getConversationMeta(conversationId: string): Promise<Group
   const [{ data: conv, error: cErr }, { data: part }, { data: pin }] = await Promise.all([
     supabase
       .from('conversations')
-      .select('id, type, title, description, avatar_url, cover_url, privacy, category, announcements_only, pinned_message_id')
+      .select('id, type, title, description, rules, avatar_url, cover_url, privacy, category, announcements_only, pinned_message_id')
       .eq('id', conversationId)
       .single(),
     supabase
@@ -370,6 +371,7 @@ export async function getConversationMeta(conversationId: string): Promise<Group
     type: conv.type === 'group' ? 'group' : 'private',
     title: conv.title ?? null,
     description: conv.description ?? null,
+    rules: (conv.rules as string | null) ?? null,
     avatarUrl: conv.avatar_url ?? null,
     coverUrl: conv.cover_url ?? null,
     privacy: String(conv.privacy ?? 'private'),

@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Screen } from '@/components/ui/screen';
 import { AppText } from '@/components/ui/text';
 import { updateGroupProfile } from '@/lib/chat';
+import { updateGroupRules } from '@/lib/groups';
 import { pickImage, uploadGroupImage } from '@/lib/media';
 import { colorForId, initialsOf } from '@/lib/profiles';
 import { radii, spacing } from '@/theme';
@@ -23,6 +24,7 @@ export default function GroupSettings() {
 
   const [title, setTitle] = useState(params.title ? String(params.title) : '');
   const [description, setDescription] = useState(params.description ? String(params.description) : '');
+  const [rules, setRules] = useState(params.rules ? String(params.rules) : '');
   const [avatar, setAvatar] = useState<string | null>(params.avatar ? String(params.avatar) : null);
   const [cover, setCover] = useState<string | null>(params.cover ? String(params.cover) : null);
   const [privacy, setPrivacy] = useState<'private' | 'public'>(params.privacy === 'public' ? 'public' : 'private');
@@ -64,6 +66,7 @@ export default function GroupSettings() {
         category: privacy === 'public' ? category : null,
         announcementsOnly: announcements,
       });
+      await updateGroupRules(convId, rules);
       router.back();
     } catch (e) {
       setNote(e instanceof Error ? e.message : 'Could not save. Please try again.');
@@ -135,6 +138,15 @@ export default function GroupSettings() {
           onChangeText={setDescription}
           placeholder="What is this group about?"
           multiline
+        />
+        <Input
+          label="Group rules"
+          value={rules}
+          onChangeText={setRules}
+          placeholder="Be kind, no spam, respect other members…"
+          multiline
+          maxLength={1200}
+          testID="group-rules-input"
         />
       </Card>
 
