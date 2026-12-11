@@ -12,6 +12,7 @@ import { SearchBar } from '@/components/ui/search-bar';
 import { SectionHeader } from '@/components/ui/section-header';
 import { AppText } from '@/components/ui/text';
 import { addGroupMember, createGroup, listConversations, type ConversationRow } from '@/lib/chat';
+import { listMyPendingInvites, respondInvite, type DirectInviteRow } from '@/lib/groups';
 import { myFriendCards, type UserCard } from '@/lib/friends';
 import { colorForId, initialsOf } from '@/lib/profiles';
 import { gradient, radii, spacing } from '@/theme';
@@ -21,6 +22,7 @@ export default function Groups() {
   const { colors } = useTheme();
   const [groups, setGroups] = useState<ConversationRow[]>([]);
   const [friends, setFriends] = useState<UserCard[]>([]);
+  const [invites, setInvites] = useState<DirectInviteRow[]>([]);
   const [query, setQuery] = useState('');
   const [createOpen, setCreateOpen] = useState(false);
   const [title, setTitle] = useState('');
@@ -31,9 +33,10 @@ export default function Groups() {
 
   const load = useCallback(async () => {
     try {
-      const [convs, friendList] = await Promise.all([listConversations(), myFriendCards()]);
+      const [convs, friendList, pending] = await Promise.all([listConversations(), myFriendCards(), listMyPendingInvites()]);
       setGroups(convs.filter((c) => c.type === 'group'));
       setFriends(friendList);
+      setInvites(pending);
     } catch {
       /* keep last data */
     }
@@ -81,6 +84,18 @@ export default function Groups() {
     }
   }
 
+  async function answerInvite(invite: DirectInviteRow, accept: boolean) {
+    try {
+      await respondInvite(invite.id, accept);
+      setInvites((prev) => prev.filter((i) => i.id !== invite.id));
+      if (accept) {
+        router.push({ pathname: '/(main)/chat/[id]', params: { id: invite.conversation_id, name: invite.title ?? 'Group', avatar: '', otherId: '', lastSeen: '' } });
+      }
+    } catch (e) {
+      setNote(e instanceof Error ? e.message : 'Could not respond to invite.');
+    }
+  }
+
   const visible = groups.filter((g) => (g.title ?? '').toLowerCase().includes(query.trim().toLowerCase()));
 
   return (
@@ -92,6 +107,22 @@ export default function Groups() {
         </View>
         <IconButton icon="add" onPress={() => setCreateOpen(true)} />
       </View>
+
+      {invites.length > 0 ? (
+        <View style={{ marginTop: spacing.lg }}>
+          <SectionHeader title="Group invitations" badge={String(invites.length)} />
+          {invites.map((invite) => (
+            <View key={invite.id} style={{ backgroundColor: colors.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.md, marginBottom: spacing.sm }}>
+              <AppText variant="bodyBold">{invite.title ?? 'Group invitation'}</AppText>
+              <AppText variant="tiny" tone="secondary" style={{ marginTop: 2 }}>{invite.inviter_name ? `${invite.inviter_name} invited you` : 'You have been invited'}</AppText>
+              <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md }}>
+                <View style={{ flex: 1 }}><Button label="Accept" small onPress={() => answerInvite(invite, true)} /></View>
+                <View style={{ flex: 1 }}><Button label="Decline" small variant="secondary" onPress={() => answerInvite(invite, false)} /></View>
+              </View>
+            </View>
+          ))}
+        </View>
+      ) : null}
 
       <View style={{ marginTop: spacing.lg }}>
         <SearchBar placeholder="Search groups" value={query} onChangeText={setQuery} autoCapitalize="none" />
@@ -161,38 +192,7 @@ export default function Groups() {
         )}
       </View>
 
-      {/* Discovery teaser (v1.5) */}
-      <SectionHeader title="Discover" badge="v1.5 preview" />
-      <View
-        style={{
-          backgroundColor: colors.surface,
-          borderWidth: 1,
-          borderColor: colors.border,
-          borderRadius: radii.lg,
-          padding: spacing.lg,
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: spacing.md,
-          marginBottom: spacing.xxl,
-        }}>
-        <View
-          style={{
-            width: 42,
-            height: 42,
-            borderRadius: 21,
-            backgroundColor: colors.inputBg,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}>
-          <Ionicons name="compass" size={20} color={colors.primary} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <AppText variant="caption">Public group discovery arrives in v1.5</AppText>
-          <AppText variant="tiny" tone="secondary" style={{ marginTop: 2 }}>
-            Browse and join public groups near you.
-          </AppText>
-        </View>
-      </View>
+      <Button label="Discover public groups" variant="secondary" style={{ marginTop: spacing.lg, marginBottom: spacing.xxl }} onPress={() => router.push('/discover')} />
 
       {/* Create group modal */}
       <Modal visible={createOpen} transparent animationType="fade" onRequestClose={() => setCreateOpen(false)}>

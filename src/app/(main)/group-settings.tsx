@@ -26,6 +26,7 @@ export default function GroupSettings() {
   const [avatar, setAvatar] = useState<string | null>(params.avatar ? String(params.avatar) : null);
   const [cover, setCover] = useState<string | null>(params.cover ? String(params.cover) : null);
   const [privacy, setPrivacy] = useState<'private' | 'public'>(params.privacy === 'public' ? 'public' : 'private');
+  const [category, setCategory] = useState(String(params.category ?? '') || 'Study');
   const [announcements, setAnnouncements] = useState(params.announcements === '1');
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
@@ -60,6 +61,7 @@ export default function GroupSettings() {
         avatarUrl: avatar,
         coverUrl: cover,
         privacy,
+        category: privacy === 'public' ? category : null,
         announcementsOnly: announcements,
       });
       router.back();
@@ -163,9 +165,21 @@ export default function GroupSettings() {
         </View>
         <AppText variant="tiny" tone="secondary" style={{ marginTop: spacing.sm }}>
           {privacy === 'private'
-            ? 'Only members can find and open this group.'
-            : 'Anyone with access can find this group. Public discovery ships in v1.5.'}
+            ? 'Private groups stay hidden in Discover; members can share an invite link.'
+            : 'Public groups appear in Discover and can be joined by anyone.'}
         </AppText>
+        {privacy === 'public' ? (
+          <>
+            <AppText variant="caption" style={{ marginTop: spacing.md, marginBottom: spacing.sm }}>Category</AppText>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+              {['Study', 'Gaming', 'Music', 'Sports', 'Tech'].map((item) => (
+                <Pressable key={item} onPress={() => setCategory(item)} style={{ paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radii.pill, backgroundColor: category === item ? colors.primary : colors.inputBg, borderWidth: 1, borderColor: category === item ? colors.primary : colors.border }}>
+                  <AppText variant="tiny" tone={category === item ? 'white' : 'text'}>{item}</AppText>
+                </Pressable>
+              ))}
+            </View>
+          </>
+        ) : null}
       </Card>
 
       {/* Announcements mode */}

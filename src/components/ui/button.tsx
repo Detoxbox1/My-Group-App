@@ -17,9 +17,10 @@ interface ButtonProps {
   disabled?: boolean;
   small?: boolean;
   style?: ViewStyle;
+  testID?: string;
 }
 
-export function Button({ label, onPress, variant = 'primary', icon, disabled, small, style }: ButtonProps) {
+export function Button({ label, onPress, variant = 'primary', icon, disabled, small, style, testID }: ButtonProps) {
   const { colors } = useTheme();
   const height = small ? 40 : 52;
 
@@ -51,7 +52,7 @@ export function Button({ label, onPress, variant = 'primary', icon, disabled, sm
 
   if (variant === 'primary') {
     return (
-      <Pressable onPress={disabled ? undefined : onPress}>
+      <Pressable testID={testID} onPress={disabled ? undefined : onPress}>
         <LinearGradient
           colors={[...gradient.brand]}
           start={{ x: 0, y: 0 }}
@@ -71,7 +72,7 @@ export function Button({ label, onPress, variant = 'primary', icon, disabled, sm
         : { backgroundColor: 'transparent' };
 
   return (
-    <Pressable onPress={disabled ? undefined : onPress} style={[base, variantStyle]}>
+    <Pressable testID={testID} onPress={disabled ? undefined : onPress} style={[base, variantStyle]}>
       {variant === 'danger' ? (
         <AppText variant={small ? 'bodyBold' : 'subtitle'} tone="danger">
           {label}

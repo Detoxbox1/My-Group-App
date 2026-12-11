@@ -397,6 +397,33 @@ export default function ChatInfo() {
           Settings
         </AppText>
         {type === 'group' && (meta?.myRole === 'owner' || meta?.myRole === 'admin') ? (
+          <>
+            <Pressable
+              onPress={() => router.push({ pathname: '/(main)/group-invite', params: { id: convId, title: meta?.title ?? name } })}
+              style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: spacing.md, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+              <Ionicons name="person-add-outline" size={20} color={colors.textSecondary} />
+              <AppText variant="body" style={{ flex: 1, marginLeft: spacing.md }}>Invite people</AppText>
+              <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
+            </Pressable>
+            <Pressable
+              onPress={() => router.push({ pathname: '/(main)/group-requests', params: { id: convId, title: meta?.title ?? name } })}
+              style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: spacing.md, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+              <Ionicons name="people-outline" size={20} color={colors.textSecondary} />
+              <AppText variant="body" style={{ flex: 1, marginLeft: spacing.md }}>Join requests</AppText>
+              <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
+            </Pressable>
+          </>
+        ) : null}
+        {type === 'group' && meta?.myRole === 'owner' ? (
+          <Pressable
+            onPress={() => router.push({ pathname: '/(main)/group-transfer', params: { id: convId, title: meta?.title ?? name } })}
+            style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: spacing.md, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+            <Ionicons name="swap-horizontal-outline" size={20} color={colors.textSecondary} />
+            <AppText variant="body" style={{ flex: 1, marginLeft: spacing.md }}>Transfer ownership</AppText>
+            <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
+          </Pressable>
+        ) : null}
+        {type === 'group' && (meta?.myRole === 'owner' || meta?.myRole === 'admin') ? (
           <Pressable
             onPress={() =>
               router.push({
@@ -408,6 +435,7 @@ export default function ChatInfo() {
                   avatar: meta?.avatarUrl ?? '',
                   cover: meta?.coverUrl ?? '',
                   privacy: meta?.privacy ?? 'private',
+                  category: meta?.category ?? '',
                   announcements: meta?.announcementsOnly ? '1' : '',
                 },
               })

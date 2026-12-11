@@ -334,6 +334,7 @@ export interface GroupMeta {
   avatarUrl: string | null;
   coverUrl: string | null;
   privacy: string;
+  category: string | null;
   announcementsOnly: boolean;
   pinnedMessageId: string | null;
   pinnedContent: string | null;
@@ -347,7 +348,7 @@ export async function getConversationMeta(conversationId: string): Promise<Group
   const [{ data: conv, error: cErr }, { data: part }, { data: pin }] = await Promise.all([
     supabase
       .from('conversations')
-      .select('id, type, title, description, avatar_url, cover_url, privacy, announcements_only, pinned_message_id')
+      .select('id, type, title, description, avatar_url, cover_url, privacy, category, announcements_only, pinned_message_id')
       .eq('id', conversationId)
       .single(),
     supabase
@@ -372,6 +373,7 @@ export async function getConversationMeta(conversationId: string): Promise<Group
     avatarUrl: conv.avatar_url ?? null,
     coverUrl: conv.cover_url ?? null,
     privacy: String(conv.privacy ?? 'private'),
+    category: (conv.category as string | null) ?? null,
     announcementsOnly: !!conv.announcements_only,
     pinnedMessageId: conv.pinned_message_id ?? null,
     pinnedContent: pinned?.content ?? null,
@@ -427,6 +429,7 @@ export async function updateGroupProfile(
     avatarUrl?: string | null;
     coverUrl?: string | null;
     privacy?: 'private' | 'public';
+    category?: string | null;
     announcementsOnly?: boolean;
   }
 ): Promise<void> {
@@ -441,6 +444,13 @@ export async function updateGroupProfile(
     p_announcements_only: patch.announcementsOnly ?? false,
   });
   if (error) throw new Error(error.message);
+  if (patch.category !== undefined) {
+    const { error: categoryError } = await supabase
+      .from('conversations')
+      .update({ category: patch.category })
+      .eq('id', conversationId);
+    if (categoryError) throw new Error(categoryError.message);
+  }
 }
 
 /** Owner/admin pin a message (null unpins). One pin per group. */

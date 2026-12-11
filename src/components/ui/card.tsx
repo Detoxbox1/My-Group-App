@@ -8,12 +8,14 @@ interface CardProps {
   children: ReactNode;
   style?: ViewStyle;
   padded?: boolean;
+  testID?: string;
 }
 
-export function Card({ children, style, padded = true }: CardProps) {
+export function Card({ children, style, padded = true, testID }: CardProps) {
   const { colors } = useTheme();
   return (
     <View
+      testID={testID}
       style={[
         {
           backgroundColor: colors.surface,
