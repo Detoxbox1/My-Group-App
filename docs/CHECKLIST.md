@@ -128,3 +128,4 @@
 - [x] ~~Owner: change the temp password~~ ✅ done (old password rejected on login = changed)
 - [x] ~~Owner: decide — keep or revoke the Supabase access token used for migrations~~ ✅ **KEEP** (2026-12-09) — stored at `~/.supabase-pat` (chmod 600, outside all repos); used for all future migrations; revoke anytime at dashboard → Account → Access Tokens
 - [ ] Later: Resend domain verification (needed before real users — `onboarding@resend.dev` only mails your own address)
+- [x] v1.5 B1: social graph + groups v2 DB live (0013+0014) — 53/53 multi-account probe ×2 (follows, audience, polls, stories, invites, requests, discover, transfer)
