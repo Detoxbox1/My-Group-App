@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type ViewStyle } from 'react-native';
 
+import { ScalePressable } from '@/components/ui/motion';
 import { gradient, radii, spacing } from '@/theme';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -52,7 +53,7 @@ export function Button({ label, onPress, variant = 'primary', icon, disabled, sm
 
   if (variant === 'primary') {
     return (
-      <Pressable testID={testID} onPress={disabled ? undefined : onPress}>
+      <ScalePressable testID={testID} onPress={disabled ? undefined : onPress} disabled={disabled}>
         <LinearGradient
           colors={[...gradient.brand]}
           start={{ x: 0, y: 0 }}
@@ -60,7 +61,7 @@ export function Button({ label, onPress, variant = 'primary', icon, disabled, sm
           style={base}>
           {content}
         </LinearGradient>
-      </Pressable>
+      </ScalePressable>
     );
   }
 
@@ -72,7 +73,7 @@ export function Button({ label, onPress, variant = 'primary', icon, disabled, sm
         : { backgroundColor: 'transparent' };
 
   return (
-    <Pressable testID={testID} onPress={disabled ? undefined : onPress} style={[base, variantStyle]}>
+    <ScalePressable testID={testID} onPress={disabled ? undefined : onPress} disabled={disabled} style={[base, variantStyle]}>
       {variant === 'danger' ? (
         <AppText variant={small ? 'bodyBold' : 'subtitle'} tone="danger">
           {label}
@@ -80,7 +81,7 @@ export function Button({ label, onPress, variant = 'primary', icon, disabled, sm
       ) : (
         content
       )}
-    </Pressable>
+    </ScalePressable>
   );
 }
 

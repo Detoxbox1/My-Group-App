@@ -1,6 +1,7 @@
 import { type ReactNode } from 'react';
-import { View, type ViewStyle } from 'react-native';
+import { type ViewStyle } from 'react-native';
 
+import { FadeInView } from '@/components/ui/motion';
 import { radii, spacing } from '@/theme';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -14,7 +15,7 @@ interface CardProps {
 export function Card({ children, style, padded = true, testID }: CardProps) {
   const { colors } = useTheme();
   return (
-    <View
+    <FadeInView
       testID={testID}
       style={[
         {
@@ -27,6 +28,6 @@ export function Card({ children, style, padded = true, testID }: CardProps) {
         style,
       ]}>
       {children}
-    </View>
+    </FadeInView>
   );
 }

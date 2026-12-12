@@ -32,13 +32,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (demoMode) return;
     const supabase = getSupabase();
-    if (!supabase) return;
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
+    if (!supabase) {
+      const fallback = setTimeout(() => setReady(true), 0);
+      return () => clearTimeout(fallback);
+    }
+
+    let active = true;
+    const readyFallback = setTimeout(() => {
+      if (active) setReady(true);
+    }, 8000);
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      if (!active) return;
+      setSession(nextSession);
       setReady(true);
     });
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => setSession(s));
-    return () => sub.subscription.unsubscribe();
+
+    void supabase.auth.getSession()
+      .then(({ data }) => {
+        if (active) setSession(data.session);
+      })
+      .catch(() => {
+        if (active) setSession(null);
+      })
+      .finally(() => {
+        clearTimeout(readyFallback);
+        if (active) setReady(true);
+      });
+
+    return () => {
+      active = false;
+      clearTimeout(readyFallback);
+      sub.subscription.unsubscribe();
+    };
   }, []);
 
   // Maintain the profile last-active timestamp while the signed-in app is

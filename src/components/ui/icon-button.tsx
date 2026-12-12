@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Pressable, View, type ViewStyle } from 'react-native';
+import { View, type ViewStyle } from 'react-native';
 
+import { ScalePressable } from '@/components/ui/motion';
 import { useTheme } from '@/theme/ThemeProvider';
 
 interface IconButtonProps {
@@ -16,7 +17,7 @@ interface IconButtonProps {
 export function IconButton({ icon, onPress, size = 42, iconSize = 20, badge, style, testID }: IconButtonProps) {
   const { colors } = useTheme();
   return (
-    <Pressable
+    <ScalePressable
       testID={testID}
       onPress={onPress}
       style={[
@@ -48,6 +49,6 @@ export function IconButton({ icon, onPress, size = 42, iconSize = 20, badge, sty
           }}
         />
       ) : null}
-    </Pressable>
+    </ScalePressable>
   );
 }

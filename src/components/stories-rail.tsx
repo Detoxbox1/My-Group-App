@@ -4,12 +4,13 @@
  * B2 renders stories; the composer/viewer arrive in B3.
  */
 import { LinearGradient } from 'expo-linear-gradient';
-import { Pressable, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import { gradient, spacing } from '@/theme';
 import { useTheme } from '@/theme/ThemeProvider';
 
 import { Avatar } from '@/components/ui/avatar';
+import { FadeInView, ScalePressable } from '@/components/ui/motion';
 import { AppText } from '@/components/ui/text';
 import { avatarColor, initialsOf, type StoryRow } from '@/lib/feed';
 
@@ -75,11 +76,12 @@ export function StoriesRail({ stories, myName, myUsername, myAvatar, onAdd, onOp
       showsHorizontalScrollIndicator={false}
       style={{ flexGrow: 0 }}
       contentContainerStyle={{ paddingHorizontal: spacing.xl, paddingVertical: spacing.md }}>
-      {entries.map((e) => (
-        <View
+      {entries.map((e, index) => (
+        <FadeInView
           key={e.key}
+          delay={Math.min(index, 6) * 36}
           style={{ alignItems: 'center', marginRight: spacing.lg, width: 70 }}>
-          <Pressable
+          <ScalePressable
             testID={e.mine ? 'story-ring-own' : 'story-ring'}
             onPress={() => {
               // ring opens the viewer; with no stories of your own the ring adds one
@@ -105,9 +107,9 @@ export function StoriesRail({ stories, myName, myUsername, myAvatar, onAdd, onOp
             <AppText variant="caption" tone="secondary" numberOfLines={1} style={{ marginTop: 2, maxWidth: 66 }}>
               {e.label}
             </AppText>
-          </Pressable>
+          </ScalePressable>
           {e.mine ? (
-            <Pressable
+            <ScalePressable
               testID="story-add"
               onPress={() => onAdd?.()}
               style={{
@@ -126,9 +128,9 @@ export function StoriesRail({ stories, myName, myUsername, myAvatar, onAdd, onOp
               <AppText variant="caption" tone="white" style={{ lineHeight: 14 }}>
                 +
               </AppText>
-            </Pressable>
+            </ScalePressable>
           ) : null}
-        </View>
+        </FadeInView>
       ))}
     </ScrollView>
   );

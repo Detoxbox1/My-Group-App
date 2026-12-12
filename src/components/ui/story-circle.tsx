@@ -1,6 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
+import { ScalePressable } from '@/components/ui/motion';
 import type { MockUser } from '@/data/mock';
 import { gradient, spacing } from '@/theme';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -59,5 +60,5 @@ export function StoryCircle({ user, hasNew, mine, onPress }: StoryCircleProps) {
       </AppText>
     </View>
   );
-  return onPress ? <Pressable onPress={onPress}>{inner}</Pressable> : inner;
+  return onPress ? <ScalePressable onPress={onPress}>{inner}</ScalePressable> : inner;
 }

@@ -5,6 +5,8 @@ import { useEffect } from 'react';
 import { Platform } from 'react-native';
 
 import { AuthProvider } from '@/auth/AuthProvider';
+import { LiquidGlassProvider } from '@/components/ui/liquid-glass-provider';
+import { MotionProvider } from '@/components/ui/motion';
 import { LocalizationProvider } from '@/i18n';
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
 
@@ -60,7 +62,7 @@ function RootNavigator() {
 }
 
 export default function RootLayout() {
-  return (
+  const app = (
     <LocalizationProvider>
       <ThemeProvider>
         <AuthProvider>
@@ -68,5 +70,11 @@ export default function RootLayout() {
         </AuthProvider>
       </ThemeProvider>
     </LocalizationProvider>
+  );
+
+  return (
+    <MotionProvider>
+      <LiquidGlassProvider>{app}</LiquidGlassProvider>
+    </MotionProvider>
   );
 }

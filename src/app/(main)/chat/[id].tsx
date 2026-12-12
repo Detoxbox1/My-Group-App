@@ -19,6 +19,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/ui/avatar';
 import { Dialog } from '@/components/ui/dialog';
+import { PulseView } from '@/components/ui/motion';
 import { AppText } from '@/components/ui/text';
 import {
   deleteMessage,
@@ -917,22 +918,24 @@ export default function ChatRoom() {
         {/* Typing bubble */}
         {typingName ? (
           <View style={{ paddingHorizontal: spacing.xl, paddingBottom: spacing.xs }}>
-            <View
-              style={{
-                alignSelf: 'flex-start',
-                backgroundColor: colors.surface,
-                borderWidth: 1,
-                borderColor: colors.border,
-                borderRadius: radii.lg,
-                paddingHorizontal: spacing.lg,
-                paddingVertical: spacing.sm,
-                flexDirection: 'row',
-                gap: 4,
-              }}>
-              <AppText variant="body" tone="secondary">
-                •••
-              </AppText>
-            </View>
+            <PulseView>
+              <View
+                style={{
+                  alignSelf: 'flex-start',
+                  backgroundColor: colors.surface,
+                  borderWidth: 1,
+                  borderColor: colors.border,
+                  borderRadius: radii.lg,
+                  paddingHorizontal: spacing.lg,
+                  paddingVertical: spacing.sm,
+                  flexDirection: 'row',
+                  gap: 4,
+                }}>
+                <AppText variant="body" tone="secondary">
+                  •••
+                </AppText>
+              </View>
+            </PulseView>
           </View>
         ) : null}
 
