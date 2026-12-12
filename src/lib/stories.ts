@@ -22,6 +22,7 @@ export interface StoryViewerRow {
 export async function createStory(input: {
   content?: string | null;
   mediaUrl?: string | null;
+  mediaType?: 'image' | 'video' | null;
   voiceUrl?: string | null;
 }): Promise<string> {
   const {
@@ -30,7 +31,7 @@ export async function createStory(input: {
   if (!user) throw new Error('Not signed in.');
   const content = input.content?.trim() || null;
   if (!content && !input.mediaUrl && !input.voiceUrl) {
-    throw new Error('Add a photo, some text, or a voice note first.');
+    throw new Error('Add a photo, video, some text, or a voice note first.');
   }
   const { data, error } = await supabase()
     .from('stories')
@@ -38,6 +39,7 @@ export async function createStory(input: {
       author_id: user.id,
       content,
       media_url: input.mediaUrl ?? null,
+      media_type: input.mediaUrl ? (input.mediaType ?? 'image') : null,
       voice_url: input.voiceUrl ?? null,
     })
     .select('id')

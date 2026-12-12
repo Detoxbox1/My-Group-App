@@ -5,6 +5,7 @@ import { Pressable, View } from 'react-native';
 import { IconButton } from '@/components/ui/icon-button';
 import { Screen } from '@/components/ui/screen';
 import { AppText } from '@/components/ui/text';
+import { useLocalization, type AppLanguage } from '@/i18n';
 import { radii, spacing } from '@/theme';
 import { useTheme, type ThemeMode } from '@/theme/ThemeProvider';
 
@@ -16,6 +17,12 @@ const themeOptions: { mode: ThemeMode; icon: keyof typeof Ionicons.glyphMap; lab
 
 export default function Settings() {
   const { colors, mode, setMode } = useTheme();
+  const { language, setLanguage } = useLocalization();
+  const languages: { code: AppLanguage; label: string }[] = [
+    { code: 'en', label: 'English' },
+    { code: 'bn', label: 'বাংলা' },
+    { code: 'hi', label: 'हिन्दी' },
+  ];
 
   return (
     <Screen scroll>
@@ -65,24 +72,34 @@ export default function Settings() {
         style={{ marginTop: spacing.xxl, marginBottom: spacing.sm, textTransform: 'uppercase', letterSpacing: 1 }}>
         General
       </AppText>
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          backgroundColor: colors.surface,
-          borderWidth: 1,
-          borderColor: colors.border,
-          borderRadius: radii.lg,
-          padding: spacing.lg,
-        }}>
-        <Ionicons name="language" size={20} color={colors.primary} />
-        <View style={{ marginLeft: spacing.md, flex: 1 }}>
-          <AppText variant="bodyBold">Language</AppText>
-          <AppText variant="caption" tone="secondary">
-            English — more coming soon
-          </AppText>
+      <View style={{ gap: spacing.sm }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginBottom: spacing.xs }}>
+          <Ionicons name="language" size={20} color={colors.primary} />
+          <View style={{ flex: 1 }}>
+            <AppText variant="bodyBold">Language</AppText>
+            <AppText variant="caption" tone="secondary">Choose the language you want to use in My Group.</AppText>
+          </View>
         </View>
-        <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
+        {languages.map((option) => {
+          const active = language === option.code;
+          return (
+            <Pressable
+              key={option.code}
+              onPress={() => setLanguage(option.code)}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: active }}
+              testID={`language-${option.code}`}
+              style={{
+                flexDirection: 'row', alignItems: 'center', padding: spacing.md,
+                backgroundColor: active ? colors.primary + '12' : colors.surface,
+                borderWidth: 1, borderColor: active ? colors.primary : colors.border, borderRadius: radii.lg,
+              }}>
+              <AppText variant="bodyBold" style={{ flex: 1 }}>{option.label}</AppText>
+              <AppText variant="caption" tone={active ? 'primary' : 'secondary'}>{active ? '✓' : ''}</AppText>
+            </Pressable>
+          );
+        })}
+        <AppText variant="tiny" tone="secondary">Language preference is saved on this device.</AppText>
       </View>
 
       {/* About */}

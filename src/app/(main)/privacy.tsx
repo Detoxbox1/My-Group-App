@@ -63,22 +63,28 @@ export default function Privacy() {
   const { colors } = useTheme();
   const [settings, setSettings] = useState<Settings | null>(null);
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    (async () => {
-      const s = getSupabaseRaw();
-      if (!s) return;
-      const {
-        data: { user },
-      } = await s.auth.getUser();
-      if (!user) return;
-      const { data, error: err } = await s.from('user_settings').select('*').eq('user_id', user.id).maybeSingle();
-      if (err) {
-        setError(err.message);
-        return;
+    let active = true;
+    void (async () => {
+      try {
+        const s = getSupabaseRaw();
+        if (!s) throw new Error('Settings service is unavailable.');
+        const { data: { user }, error: authError } = await s.auth.getUser();
+        if (authError) throw authError;
+        if (!user) throw new Error('Sign in to view privacy settings.');
+        const { data, error: queryError } = await s.from('user_settings').select('*').eq('user_id', user.id).maybeSingle();
+        if (queryError) throw queryError;
+        if (!data) throw new Error('Your settings could not be found. Please sign out and back in.');
+        if (active) setSettings(data as Settings);
+      } catch (e) {
+        if (active) setError(e instanceof Error ? e.message : 'Could not load privacy settings.');
+      } finally {
+        if (active) setLoading(false);
       }
-      if (data) setSettings(data as Settings);
     })();
+    return () => { active = false; };
   }, []);
 
   async function patch(p: Partial<Settings>) {
@@ -111,12 +117,10 @@ export default function Privacy() {
 
       {!settings ? (
         <View style={{ marginTop: spacing.xxxl, alignItems: 'center' }}>
-          {error ? (
-            <AppText variant="caption" tone="danger">
-              {error}
+          {loading ? <ActivityIndicator color={colors.primary} /> : (
+            <AppText variant="caption" tone="danger" testID="privacy-settings-error">
+              {error || 'Could not load privacy settings.'}
             </AppText>
-          ) : (
-            <ActivityIndicator color={colors.primary} />
           )}
         </View>
       ) : (
@@ -159,8 +163,7 @@ export default function Privacy() {
             <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: spacing.md, gap: spacing.sm }}>
               <Ionicons name="information-circle-outline" size={14} color={colors.textSecondary} />
               <AppText variant="tiny" tone="secondary">
-                Seen ticks already work in chats — the switch to hide yours applies
-                with the privacy rollout (4D).
+                This controls who may start a new chat with you. Existing conversations stay available.
               </AppText>
             </View>
           </Card>
@@ -168,9 +171,10 @@ export default function Privacy() {
           <SectionHeader title="Visibility" />
           <Card padded={false}>
             <View style={{ flexDirection: 'row', alignItems: 'center', padding: spacing.lg }}>
-              <AppText variant="body" style={{ flex: 1 }}>
-                Show online status
-              </AppText>
+              <View style={{ flex: 1 }}>
+                <AppText variant="body">Show online status</AppText>
+                <AppText variant="tiny" tone="secondary">Hide recent presence indicators when off.</AppText>
+              </View>
               <Switch
                 value={settings.show_online}
                 onValueChange={(v) => patch({ show_online: v })}
@@ -179,9 +183,10 @@ export default function Privacy() {
               />
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', padding: spacing.lg, borderTopWidth: 1, borderTopColor: colors.border }}>
-              <AppText variant="body" style={{ flex: 1 }}>
-                Show last seen
-              </AppText>
+              <View style={{ flex: 1 }}>
+                <AppText variant="body">Show last seen</AppText>
+                <AppText variant="tiny" tone="secondary">Hide last-seen timestamps when off.</AppText>
+              </View>
               <Switch
                 value={settings.show_last_seen}
                 onValueChange={(v) => patch({ show_last_seen: v })}

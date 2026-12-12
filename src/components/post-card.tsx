@@ -10,6 +10,7 @@ import { radii, spacing } from '@/theme';
 import { useTheme } from '@/theme/ThemeProvider';
 
 import { Avatar } from '@/components/ui/avatar';
+import { VideoSurface } from '@/components/media/video-surface';
 import { AppText } from '@/components/ui/text';
 import { PollCard } from '@/components/poll-card';
 import {
@@ -66,17 +67,35 @@ export function PostCard({ post, onPress, onLike, onComment, onAuthor, onVote, o
       ) : null}
 
       {post.media_url ? (
-        <Image
-          source={{ uri: post.media_url }}
-          style={{
-            width: '100%',
-            height: 200,
-            borderRadius: radii.lg,
-            marginTop: spacing.md,
-            backgroundColor: colors.surfaceAlt,
-          }}
-          contentFit="cover"
-        />
+        post.media_type === 'video' ? (
+          <VideoSurface
+            uri={post.media_url}
+            style={{
+              width: '100%',
+              height: 220,
+              borderRadius: radii.lg,
+              marginTop: spacing.md,
+              backgroundColor: colors.surfaceAlt,
+            }}
+            contentFit="cover"
+            autoPlay
+            loop
+            muted
+            testID="post-video-player"
+          />
+        ) : (
+          <Image
+            source={{ uri: post.media_url }}
+            style={{
+              width: '100%',
+              height: 200,
+              borderRadius: radii.lg,
+              marginTop: spacing.md,
+              backgroundColor: colors.surfaceAlt,
+            }}
+            contentFit="cover"
+          />
+        )
       ) : null}
 
       {post.poll ? (

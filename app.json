@@ -8,6 +8,7 @@
     "scheme": "mygroup",
     "userInterfaceStyle": "automatic",
     "ios": {
+      "bundleIdentifier": "com.detoxbox.mygroup",
       "icon": "./assets/expo.icon"
     },
     "android": {
@@ -35,7 +36,22 @@
           "imageWidth": 120
         }
       ],
-      "expo-audio"
+      "expo-audio",
+      [
+        "expo-notifications",
+        {
+          "color": "#086BFA",
+          "defaultChannel": "default"
+        }
+      ],
+      [
+        "@config-plugins/react-native-webrtc",
+        {
+          "cameraPermission": "My Group uses your camera for video calls.",
+          "microphonePermission": "My Group uses your microphone for calls."
+        }
+      ],
+      "expo-video"
     ],
     "experiments": {
       "typedRoutes": true,

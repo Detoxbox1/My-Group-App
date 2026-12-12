@@ -1,5 +1,6 @@
 import { type Session } from '@supabase/supabase-js';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { AppState } from 'react-native';
 
 import { demoMode, getSupabase } from '@/lib/supabase';
 
@@ -39,6 +40,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => setSession(s));
     return () => sub.subscription.unsubscribe();
   }, []);
+
+  // Maintain the profile last-active timestamp while the signed-in app is
+  // foregrounded. Privacy RPCs decide whether others can see it.
+  useEffect(() => {
+    const userId = session?.user.id;
+    if (demoMode || !userId) return;
+    const supabase = getSupabase();
+    if (!supabase) return;
+    let active = true;
+    const touchPresence = () => {
+      if (!active || AppState.currentState !== 'active') return;
+      void supabase.from('profiles').update({ last_seen_at: new Date().toISOString() }).eq('id', userId).then(() => {});
+    };
+    touchPresence();
+    const timer = setInterval(touchPresence, 60_000);
+    const appStateSub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') touchPresence();
+    });
+    return () => {
+      active = false;
+      clearInterval(timer);
+      appStateSub.remove();
+    };
+  }, [session?.user.id]);
 
   const value = useMemo<AuthContextValue>(
     () => ({
@@ -116,6 +141,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       async signOut() {
         const supabase = getSupabase();
         if (demoMode || !supabase) return;
+        try {
+          const { unregisterCurrentPushDevice } = await import('@/lib/push');
+          await unregisterCurrentPushDevice();
+        } catch {
+          // Preserve sign-out if the device is offline; stale tokens are removed
+          // by the push worker when Expo reports DeviceNotRegistered.
+        }
         await supabase.auth.signOut();
       },
     }),

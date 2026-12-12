@@ -1,4 +1,5 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useColorScheme } from 'react-native';
 
 import { darkColors, lightColors, type ThemeColors } from './index';
@@ -21,23 +22,30 @@ const ThemeContext = createContext<ThemeContextValue>({
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const system = useColorScheme();
-  const [mode, setMode] = useState<ThemeMode>('system');
+  const [mode, setModeState] = useState<ThemeMode>('system');
 
-  // SSR hydration guard: the server pass and the first client render must
-  // produce identical markup. We pin both to the dark theme, then follow the
-  // device scheme (or the user's choice) once mounted.
+  const setMode = useCallback((next: ThemeMode) => {
+    setModeState(next);
+    void AsyncStorage.setItem('my-group.theme-mode', next).catch(() => {});
+  }, []);
+
+  // Keep SSR and the first client render identical, then restore the user's
+  // locally saved appearance preference after hydration.
   const [mounted, setMounted] = useState(false);
   useEffect(() => {
-    const t = setTimeout(() => {
-      setMounted(true);
-    }, 0);
-    return () => clearTimeout(t);
+    let active = true;
+    void AsyncStorage.getItem('my-group.theme-mode').then((saved) => {
+      if (active && (saved === 'light' || saved === 'dark' || saved === 'system')) setModeState(saved);
+    }).catch(() => {}).finally(() => {
+      if (active) setMounted(true);
+    });
+    return () => { active = false; };
   }, []);
 
   const value = useMemo<ThemeContextValue>(() => {
     const isDark = !mounted ? true : mode === 'system' ? system !== 'light' : mode === 'dark';
     return { mode, setMode, isDark, colors: isDark ? darkColors : lightColors };
-  }, [mode, system, mounted]);
+  }, [mode, system, mounted, setMode]);
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }

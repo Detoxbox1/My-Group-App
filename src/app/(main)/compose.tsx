@@ -25,7 +25,8 @@ import {
   initialsOf,
   type Audience,
 } from '@/lib/feed';
-import { pickImage, uploadPostImage, type PickedImage } from '@/lib/media';
+import { VideoSurface } from '@/components/media/video-surface';
+import { MAX_POST_VIDEO_SECONDS, pickImage, pickVideo, uploadPostImage, uploadPostVideo, deleteUploadedMedia, releasePickedVideo, type PickedImage, type PickedVideo } from '@/lib/media';
 import { getSupabase } from '@/lib/supabase';
 
 const DURATIONS = [
@@ -43,6 +44,9 @@ export default function Compose() {
   const [audience, setAudience] = useState<Audience>('friends');
   const [photo, setPhoto] = useState<PickedImage | null>(null);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  const [video, setVideo] = useState<PickedVideo | null>(null);
+  const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  const [mediaBusy, setMediaBusy] = useState(false);
   const [showPoll, setShowPoll] = useState(false);
   const [question, setQuestion] = useState('');
   const [options, setOptions] = useState<string[]>(['', '']);
@@ -51,6 +55,10 @@ export default function Compose() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [me, setMe] = useState<{ full_name: string; username: string; avatar_url: string | null } | null>(null);
+
+  useEffect(() => () => {
+    if (video) void releasePickedVideo(video);
+  }, [video]);
 
   useEffect(() => {
     (async () => {
@@ -65,26 +73,65 @@ export default function Compose() {
     try {
       const img = await pickImage('library');
       if (!img) return;
+      setError(null);
+      setMediaBusy(true);
+      void deleteUploadedMedia(videoUrl).catch(() => {});
+      setVideo(null);
+      setVideoUrl(null);
       setPhoto(img);
-      if (user) {
-        const url = await uploadPostImage(user.id, img);
-        setPhotoUrl(url);
-      }
+      setPhotoUrl(null);
+      if (!user) throw new Error('Sign in before uploading media.');
+      setPhotoUrl(await uploadPostImage(user.id, img));
     } catch (e) {
       setError(String((e as Error).message ?? e));
+    } finally {
+      setMediaBusy(false);
     }
   };
 
+  const pickClip = async () => {
+    try {
+      const clip = await pickVideo(MAX_POST_VIDEO_SECONDS);
+      if (!clip) return;
+      setError(null);
+      setMediaBusy(true);
+      void deleteUploadedMedia(photoUrl).catch(() => {});
+      setPhoto(null);
+      setPhotoUrl(null);
+      setVideo(clip);
+      setVideoUrl(null);
+      if (!user) throw new Error('Sign in before uploading media.');
+      setVideoUrl(await uploadPostVideo(user.id, clip));
+    } catch (e) {
+      setError(String((e as Error).message ?? e));
+    } finally {
+      setMediaBusy(false);
+    }
+  };
+
+  const removeMedia = async () => {
+    const uploadedUrl = videoUrl ?? photoUrl;
+    setPhoto(null);
+    setPhotoUrl(null);
+    setVideo(null);
+    setVideoUrl(null);
+    void deleteUploadedMedia(uploadedUrl).catch(() => {});
+  };
+
   const post = async () => {
-    if (busy) return;
+    if (busy || mediaBusy) return;
     setError(null);
     const cleanOptions = options.map((o) => o.trim()).filter(Boolean);
     if (showPoll && cleanOptions.length < 2) {
       setError('A poll needs at least 2 options.');
       return;
     }
-    if (!showPoll && !text.trim() && !photoUrl) {
-      setError('Write something or add a photo first.');
+    if (mediaBusy || (photo && !photoUrl) || (video && !videoUrl)) {
+      setError('Wait for the media upload to finish.');
+      return;
+    }
+    if (!showPoll && !text.trim() && !photoUrl && !videoUrl) {
+      setError('Write something or add a photo or video first.');
       return;
     }
     setBusy(true);
@@ -100,7 +147,8 @@ export default function Compose() {
       }
       await createPost({
         content: text.trim() || null,
-        mediaUrl: photoUrl,
+        mediaUrl: videoUrl ?? photoUrl,
+        mediaType: videoUrl ? 'video' : photoUrl ? 'image' : null,
         audience,
         pollId,
       });
@@ -137,9 +185,9 @@ export default function Compose() {
           <Ionicons name="close" size={24} color={colors.text} />
         </Pressable>
         <AppText variant="title" style={{ flex: 1 }}>
-          Compose
+          Create post
         </AppText>
-        <Button label="Post" small onPress={post} disabled={busy} style={{ paddingHorizontal: spacing.xl }} />
+        <Button label="Post" small onPress={post} disabled={busy || mediaBusy || (!!photo && !photoUrl) || (!!video && !videoUrl)} style={{ paddingHorizontal: spacing.xl }} />
       </View>
 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginBottom: spacing.md }}>
@@ -163,29 +211,50 @@ export default function Compose() {
         </View>
       </View>
 
-      <TextInput
-        testID="compose-input"
-        placeholder="What's on your mind?"
-        placeholderTextColor={colors.textSecondary}
-        value={text}
-        onChangeText={setText}
-        multiline
-        style={{
-          minHeight: 120,
-          color: colors.text,
-          fontSize: 15,
-          lineHeight: 22,
-          textAlignVertical: 'top',
-          marginBottom: spacing.md,
-        }}
-      />
+      <View style={{ backgroundColor: colors.inputBg, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, paddingHorizontal: spacing.md, paddingTop: spacing.md, marginBottom: spacing.md }}>
+        <TextInput
+          testID="compose-input"
+          placeholder="What's on your mind?"
+          placeholderTextColor={colors.textSecondary}
+          value={text}
+          onChangeText={setText}
+          multiline
+          style={{
+            minHeight: 96,
+            color: colors.text,
+            fontSize: 15,
+            lineHeight: 23,
+            textAlignVertical: 'top',
+          }}
+        />
+        <AppText tone="secondary" style={{ fontSize: 10, marginBottom: spacing.md }}>Share a thought, moment, or question with your people.</AppText>
+      </View>
 
       {photo ? (
-        <Image
-          source={{ uri: photo.uri }}
-          style={{ width: '100%', height: 150, borderRadius: radii.lg, backgroundColor: colors.surface }}
-          contentFit="cover"
-        />
+        <View style={{ position: 'relative', marginBottom: spacing.md }} testID="compose-photo-preview">
+          <Image
+            source={{ uri: photo.uri }}
+            style={{ width: '100%', height: 190, borderRadius: radii.lg, backgroundColor: colors.surface }}
+            contentFit="cover"
+          />
+          <View style={{ position: 'absolute', top: 10, left: 10, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 9, paddingVertical: 6, borderRadius: radii.pill, backgroundColor: 'rgba(7,19,43,0.82)' }}>
+            <AppText style={{ color: '#fff', fontSize: 10, fontWeight: '700' }}>{mediaBusy ? 'Uploading photo…' : 'Photo ready to share'}</AppText>
+            <Pressable onPress={removeMedia} hitSlop={8} testID="compose-media-remove"><Ionicons name="close-circle" size={17} color="#fff" /></Pressable>
+          </View>
+        </View>
+      ) : video ? (
+        <View style={{ position: 'relative', marginBottom: spacing.md }} testID="compose-video-preview">
+          <VideoSurface uri={video.uri} style={{ width: '100%', height: 210, borderRadius: radii.lg, backgroundColor: colors.surface }} contentFit="cover" autoPlay loop muted testID="compose-video-player" />
+          <View style={{ position: 'absolute', top: 10, left: 10, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 9, paddingVertical: 6, borderRadius: radii.pill, backgroundColor: 'rgba(7,19,43,0.82)' }}>
+            <AppText style={{ color: '#fff', fontSize: 10, fontWeight: '700' }}>{mediaBusy ? 'Uploading video…' : `Video ready · ${Math.round(video.durationMs / 1000)}s · ${(video.sizeBytes / (1024 * 1024)).toFixed(1)} MB`}</AppText>
+            <Pressable onPress={removeMedia} hitSlop={8} testID="compose-media-remove"><Ionicons name="close-circle" size={17} color="#fff" /></Pressable>
+          </View>
+        </View>
+      ) : null}
+      {video ? (
+        <AppText tone="secondary" style={{ fontSize: 10, marginTop: -spacing.sm, marginBottom: spacing.md }} testID="video-privacy-note">
+          Privacy pass removes common location, device, and date tags. Codec-level tags may remain.
+        </AppText>
       ) : null}
 
       {showPoll ? (
@@ -327,16 +396,21 @@ export default function Compose() {
       ) : null}
 
       <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm }}>
-        <Button label="Photo" variant="ghost" small icon="image-outline" onPress={pick} style={{ flex: 1 }} />
+        <Button label={photo ? 'Replace photo' : 'Photo'} variant="ghost" small icon="image-outline" onPress={pick} disabled={busy || mediaBusy} style={{ flex: 1 }} />
+        <Button label={video ? 'Replace video' : 'Video'} variant="ghost" small icon="play-circle-outline" onPress={pickClip} disabled={busy || mediaBusy} style={{ flex: 1 }} testID="compose-video-pick" />
         <Button
           label={showPoll ? 'Remove poll' : 'Add poll'}
           variant="ghost"
           small
           icon="stats-chart-outline"
           onPress={() => setShowPoll((s) => !s)}
+          disabled={busy || mediaBusy}
           style={{ flex: 1 }}
         />
-        <Button label="Post" small onPress={post} disabled={busy} style={{ flex: 1 }} />
+      </View>
+      <View style={{ marginTop: spacing.md, paddingTop: spacing.md, borderTopWidth: 1, borderTopColor: colors.border, flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+        <AppText tone="secondary" style={{ flex: 1, fontSize: 10 }}>MP4 or MOV · up to 3 min · 50 MB max</AppText>
+        <Button label={busy ? 'Posting…' : mediaBusy ? 'Uploading…' : 'Share post'} small onPress={post} disabled={busy || mediaBusy || (!!photo && !photoUrl) || (!!video && !videoUrl)} style={{ paddingHorizontal: spacing.xl }} testID="compose-submit" />
       </View>
     </Screen>
   );

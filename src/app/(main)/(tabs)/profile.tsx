@@ -30,12 +30,13 @@ import { useTheme, type ThemeMode } from '@/theme/ThemeProvider';
 const menu: { icon: keyof typeof Ionicons.glyphMap; label: string; route?: string }[] = [
   { icon: 'people-outline', label: 'Friends', route: '/friends' },
   { icon: 'grid-outline', label: 'My Groups', route: '/groups' },
-  { icon: 'person-circle-outline', label: 'Account Settings' },
+  { icon: 'person-circle-outline', label: 'Account Settings', route: '/(main)/account-settings' },
   { icon: 'lock-closed-outline', label: 'Privacy Settings', route: '/(main)/privacy' },
-  { icon: 'notifications-outline', label: 'Notification Settings' },
-  { icon: 'shield-checkmark-outline', label: 'Security Settings' },
+  { icon: 'notifications-outline', label: 'Notification Settings', route: '/(main)/notification-settings' },
+  { icon: 'shield-checkmark-outline', label: 'Security Settings', route: '/(main)/security-settings' },
+  { icon: 'color-palette-outline', label: 'Appearance & Language', route: '/(auth)/settings' },
   { icon: 'ban-outline', label: 'Blocked Users', route: '/(main)/friends?tab=blocked' },
-  { icon: 'help-circle-outline', label: 'Help & Support' },
+  { icon: 'help-circle-outline', label: 'Help & Support', route: '/(main)/help-support' },
 ];
 
 const modes: { key: ThemeMode; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [

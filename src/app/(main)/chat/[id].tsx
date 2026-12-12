@@ -43,6 +43,7 @@ import {
 import { pickImage, uploadChatImage, uploadVoiceNote } from '@/lib/media';
 import { colorForId, initialsOf } from '@/lib/profiles';
 import { getSupabase as getSupabaseRaw } from '@/lib/supabase';
+import { startCall, type CallMode } from '@/lib/calls';
 import { gradient, radii, spacing } from '@/theme';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -193,6 +194,7 @@ export default function ChatRoom() {
   const [emojiCat, setEmojiCat] = useState(0);
   const [fullImage, setFullImage] = useState<string | null>(null);
   const [dialog, setDialog] = useState<{ title: string; message: string } | null>(null);
+  const [callStarting, setCallStarting] = useState(false);
   const [busyMedia, setBusyMedia] = useState(false);
   const [recording, setRecording] = useState(false);
   const [recSeconds, setRecSeconds] = useState(0);
@@ -216,6 +218,17 @@ export default function ChatRoom() {
   const lastSeen = params.lastSeen ? String(params.lastSeen) : null;
   // Date.now() must not run during SSR/first render (hydration mismatch) — gate it.
   const online = mounted && isOnline(lastSeen);
+
+  async function beginCall(mode: CallMode) {
+    if (!otherId || callStarting) return;
+    setCallStarting(true);
+    try {
+      const call = await startCall(convId, otherId, mode);
+      router.push({ pathname: '/(main)/call/[id]', params: { id: call.id } });
+    } catch (e) {
+      setDialog({ title: 'Could not start call', message: e instanceof Error ? e.message : 'Please try again.' });
+    } finally { setCallStarting(false); }
+  }
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -845,16 +858,16 @@ export default function ChatRoom() {
               </AppText>
             </View>
           </Pressable>
-          <Pressable
-            hitSlop={8}
-            onPress={() =>
-              setDialog({
-                title: 'Voice & video calls',
-                message: 'Calls are planned for v1.5 — right after chat, media, and safety are solid.',
-              })
-            }>
-            <Ionicons name="call-outline" size={20} color={colors.textSecondary} />
-          </Pressable>
+          {otherId ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+              <Pressable testID="start-voice-call" accessibilityLabel="Start voice call" disabled={callStarting} hitSlop={8} onPress={() => void beginCall('voice')}>
+                <Ionicons name="call-outline" size={20} color={callStarting ? colors.textSecondary : colors.primary} />
+              </Pressable>
+              <Pressable testID="start-video-call" accessibilityLabel="Start video call" disabled={callStarting} hitSlop={8} onPress={() => void beginCall('video')}>
+                <Ionicons name="videocam-outline" size={22} color={callStarting ? colors.textSecondary : colors.primary} />
+              </Pressable>
+            </View>
+          ) : null}
         </View>
 
         {/* Pinned message banner (tap to jump) */}

@@ -11,7 +11,7 @@ the F-Droid client. Status tracked here; questions → the F-Droid
 |---|---|
 | Public source repository | ✅ `https://github.com/Detoxbox1/My-Group-App` |
 | OSI-approved license | ✅ MIT (`LICENSE`) |
-| Builds from source with FOSS toolchain | 🔄 `android/` committed + gradle build verified (see §2) |
+| Builds from source with FOSS toolchain | 🔄 Android project prebuilt locally; still needs tracking, SDK build verification, and F-Droid review (see §2) |
 | No non-free build-time dependencies | ✅ Expo/RN modules are MIT/Apache |
 | Store metadata (fastlane) | ✅ `fastlane/metadata/android/en-US/` |
 | Application ID fixed | ✅ `com.detoxbox.mygroup` (change BEFORE first release if you want) |
@@ -109,6 +109,7 @@ the build.
 
 ## 5. Known caveats
 
+- **Push delivery:** Android uses direct FCM tokens from the Supabase Edge Function. F-Droid builds can still use the in-app notification center, but operating-system push depends on an FCM-compatible device service (such as Google Play Services or a compatible implementation). UnifiedPush is not implemented. Verify dependency/policy requirements with F-Droid reviewers before claiming push works on de-Googled devices.
 - **QA test accounts** (`@mygroup.test`, used by `scripts/rls-tests.mjs`) live on
   the dev backend and hold synthetic data only; the script reads the password
   from `QA_SEED_PASS` (never committed). Delete these accounts before a public

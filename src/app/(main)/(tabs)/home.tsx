@@ -17,6 +17,7 @@ import { Screen } from '@/components/ui/screen';
 import { AppText } from '@/components/ui/text';
 import { PostCard } from '@/components/post-card';
 import { StoriesRail } from '@/components/stories-rail';
+import { NotificationBell } from '@/components/notification-bell';
 import { useAuth } from '@/auth/AuthProvider';
 import {
   avatarColor,
@@ -114,6 +115,7 @@ export default function FeedHome() {
         <AppText variant="title" style={{ flex: 1 }}>
           My Group
         </AppText>
+        <NotificationBell />
         <Pressable testID="feed-compose" onPress={() => router.push('/compose')} hitSlop={8}>
           <Ionicons name="create-outline" size={23} color={colors.text} />
         </Pressable>

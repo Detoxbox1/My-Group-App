@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Pressable, TextInput, View, type TextInputProps } from 'react-native';
 
+import { useLocalization } from '@/i18n';
 import { radii, spacing, typography } from '@/theme';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -13,8 +14,9 @@ interface InputProps extends TextInputProps {
   password?: boolean;
 }
 
-export function Input({ label, icon, password, multiline, style, ...rest }: InputProps) {
+export function Input({ label, icon, password, multiline, style, placeholder, ...rest }: InputProps) {
   const { colors } = useTheme();
+  const { t } = useLocalization();
   const [hidden, setHidden] = useState(true);
   return (
     <View style={{ marginBottom: spacing.lg }}>
@@ -39,6 +41,7 @@ export function Input({ label, icon, password, multiline, style, ...rest }: Inpu
         <TextInput
           placeholderTextColor={colors.textSecondary}
           secureTextEntry={password && hidden}
+          placeholder={placeholder ? t(placeholder) : placeholder}
           multiline={multiline}
           textAlignVertical={multiline ? 'top' : undefined}
           style={[

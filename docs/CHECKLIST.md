@@ -75,13 +75,22 @@
 - [x] Multi-account test → **v1 closed beta gate**: `qa/groups-test.mjs` 13/13 green (tanvir owner + nusrat member, full lifecycle in throwaway group) + main suite 17/17 regression, 0 console errors
 
 ## Phase 6 — Stories & Feed *(v1.5)*
-- [x] Story create · viewer · 24h auto-expiry · privacy (`story_privacy`) — **B3 built + QA GREEN 2026-12-11** (mockup A2/A3: photo + tap-to-edit text + ≤30 s voice, segmented viewer, reply→DM, ❤️, author viewer list, delete; `qa/story-test.mjs` 14-step multi-account incl. web voice recording)
-- [x] News feed + create post (text/photo/poll, audience friends|followers) — **B2 built + QA GREEN 2026-12-11** (video/location deferred post-v1.5)
+- [x] Story create · viewer · 24h auto-expiry · privacy (`story_privacy`) — **B3 built + QA GREEN 2026-12-11** (photo + tap-to-edit text + ≤30 s voice, segmented viewer, reply→DM, ❤️, author viewer list, delete; `qa/story-test.mjs` 14-step multi-account incl. web voice recording)
+- [x] News feed + create post (text/photo/poll, audience friends|followers) — **B2 built + QA GREEN 2026-12-11**
+- [x] Video posts + stories — **QA GREEN**; MP4/MOV, 50 MiB cap, stories ≤60 s, posts ≤180 s, muted playback with controls, resumable TUS uploads, database media types, and a lossless MP4/MOV container-privacy pass (common location/device tags removed; creation timestamps neutralized). Native-device validation and deep codec-level/opaque vendor metadata scrubbing remain open; composers disclose this limitation.
 - [x] Likes, comments, polls (feed + chat-message polls; single-choice replace semantics) — **B2**, `qa/feed-test.mjs` 18-step green
 
+## Settings
+- [x] Profile settings menu actions: account/email change, privacy controls, activity-feed preferences, password/session security, persistent appearance, and help/policy links (`qa/report-settings-smoke-rerun.txt`)
+- [x] Device-local appearance and language preference (English, বাংলা, हिन्दी); shared AppText, inputs, primary tab labels, and settings/notification strings use the selected locale. About 92% of distinct static AppText phrases have Bengali/Hindi entries; unmatched and dynamic copy remains English.
+
 ## Phase 7 — Notifications & Admin
-- [ ] Push notifications (Expo Notifications, ID-only payloads)
-- [ ] In-app notification center
+- [x] Notification center UI, unread badge, Realtime updates, read/delete actions, notification routing, and category preferences
+- [x] Database notification triggers and direct FCM/APNs Supabase Edge Function deployed; native-token schema migration applied; webhook secret remains in Supabase Vault/Edge Function secrets
+- [ ] Configure Android FCM service-account JSON in Supabase Edge Function secrets and Firebase `google-services.json` in the native app config; configure APNs key/team/topic/environment for iOS
+- [ ] End-to-end direct-provider push verification on a physical Android/iOS build with push permission granted
+- [ ] Broader translation coverage and language QA (English, Bengali, Hindi)
+
 - [ ] Admin web dashboard (stats, users, reports)
 - [ ] Moderation + audit logs
 
@@ -94,7 +103,7 @@
 ## Phase 9 — Release
 - [ ] Release checklist (`PLAN.md` §23) completed
 - [ ] Android build (API 36), icon, screenshots, store listing (see `docs/PLAY-SUBMISSION.md` §5–7)
-- [ ] **F-Droid official listing** (user's choice 2026-12-11): repo **public** ✅ + MIT ✅ + history scrubbed ✅ + fastlane metadata ✅ + `docs/FDROID.md` guide ✅; left: commit `android/` via prebuild + verify `gradlew assembleRelease`, phone screenshots, tag v1.0.0, MR to fdroiddata (yml drafted in FDROID.md §3)
+- [ ] **F-Droid official listing** (user's choice 2026-12-11): repo **public** ✅ + MIT ✅ + history scrubbed ✅ + fastlane metadata ✅ + `docs/FDROID.md` guide ✅; left: generated `android/` with Expo prebuild and unignored it for tracking; still commit native sources, verify `gradlew assembleRelease` with an Android SDK, capture phone screenshots, tag v1.0.0, and submit MR to fdroiddata (metadata in FDROID.md §3). FCM push still depends on an FCM-capable device service; in-app notifications remain available.
 - [x] Privacy policy + Terms: **in-app screens live** (`/legal/privacy`, `/legal/terms`, wired from welcome + sign-up consent)
 - [ ] Privacy policy **hosted URL** + Play Console data safety + IARC questionnaire (answers ready in `docs/PLAY-SUBMISSION.md` §1–3)
 - [x] Account deletion: **in-app + backend live & verified** (Profile → Delete account → media purge + `delete_my_account()` RPC, migration 0012)
@@ -130,3 +139,4 @@
 - [ ] Later: Resend domain verification (needed before real users — `onboarding@resend.dev` only mails your own address)
 - [x] v1.5 B1: social graph + groups v2 DB live (0013+0014) — 53/53 multi-account probe ×2 (follows, audience, polls, stories, invites, requests, discover, transfer)
 - [x] v1.5 B4: Discover + invites + join requests + ownership transfer — mockups F/G/H, migrations 0015–0016 live; Playwright 8-step 4-account flow green (`qa/report-b4-f2.txt`); story/feed/groups/main regressions green.
+- [x] v1.5 B5: 1:1 voice/video calls — migrations 0017–0021 live; native WebRTC + foreground ringing, call history/redial, mute/speaker/camera controls; `qa/report-b5-ship.txt` PASS; all four regressions PASS. `eas.json` dev profile ready. Release gates: native device build, TURN relay, and background push ringing are not yet verified/provisioned (see `docs/CALLS-DEV-BUILD.md`).

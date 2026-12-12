@@ -1,9 +1,11 @@
-import { Stack } from 'expo-router';
+import { Stack, router } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { Platform } from 'react-native';
 
 import { AuthProvider } from '@/auth/AuthProvider';
+import { LocalizationProvider } from '@/i18n';
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -12,6 +14,35 @@ function RootNavigator() {
   const { colors, isDark } = useTheme();
   useEffect(() => {
     SplashScreen.hideAsync().catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    let active = true;
+    let subscription: { remove: () => void } | undefined;
+    void import('expo-notifications').then(async (Notifications) => {
+      if (!active) return;
+      Notifications.setNotificationHandler({
+        handleNotification: async () => ({
+          shouldPlaySound: true,
+          shouldSetBadge: true,
+          shouldShowBanner: true,
+          shouldShowList: true,
+        }),
+      });
+      subscription = Notifications.addNotificationResponseReceivedListener(() => {
+        router.push('/(main)/notifications' as never);
+      });
+      const initial = await Notifications.getLastNotificationResponseAsync();
+      if (active && initial) {
+        router.push('/(main)/notifications' as never);
+        await Notifications.clearLastNotificationResponseAsync();
+      }
+    }).catch(() => {});
+    return () => {
+      active = false;
+      subscription?.remove();
+    };
   }, []);
 
   return (
@@ -30,10 +61,12 @@ function RootNavigator() {
 
 export default function RootLayout() {
   return (
-    <ThemeProvider>
-      <AuthProvider>
-        <RootNavigator />
-      </AuthProvider>
-    </ThemeProvider>
+    <LocalizationProvider>
+      <ThemeProvider>
+        <AuthProvider>
+          <RootNavigator />
+        </AuthProvider>
+      </ThemeProvider>
+    </LocalizationProvider>
   );
 }

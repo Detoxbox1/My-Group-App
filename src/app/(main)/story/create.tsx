@@ -17,7 +17,8 @@ import { AppText } from '@/components/ui/text';
 import { spacing } from '@/theme';
 import { useTheme } from '@/theme/ThemeProvider';
 
-import { type PickedImage, pickImage, uploadStoryImage, uploadStoryVoice } from '@/lib/media';
+import { type PickedImage, type PickedVideo, MAX_STORY_VIDEO_SECONDS, pickImage, pickVideo, uploadStoryImage, uploadStoryVideo, uploadStoryVoice, releasePickedVideo } from '@/lib/media';
+import { VideoSurface } from '@/components/media/video-surface';
 import { audienceLabel, createStory, getMyStoryAudience } from '@/lib/stories';
 import { userId } from '@/lib/feed';
 
@@ -27,6 +28,7 @@ export default function StoryCreateScreen() {
   const { colors } = useTheme();
 
   const [image, setImage] = useState<PickedImage | null>(null);
+  const [video, setVideo] = useState<PickedVideo | null>(null);
   const [text, setText] = useState('');
   const [voiceUri, setVoiceUri] = useState<string | null>(null);
   const [voiceSecs, setVoiceSecs] = useState(0);
@@ -45,6 +47,10 @@ export default function StoryCreateScreen() {
     return () => clearRecTimer();
   }, []);
 
+  useEffect(() => () => {
+    if (video) void releasePickedVideo(video);
+  }, [video]);
+
   function clearRecTimer() {
     if (recTimer.current) {
       clearInterval(recTimer.current);
@@ -56,9 +62,25 @@ export default function StoryCreateScreen() {
     setNote('');
     try {
       const img = await pickImage('library');
-      if (img) setImage(img);
+      if (img) {
+        setImage(img);
+        setVideo(null);
+      }
     } catch (e) {
       setNote(e instanceof Error ? e.message : 'Could not add that photo.');
+    }
+  }
+
+  async function handleVideo() {
+    setNote('');
+    try {
+      const clip = await pickVideo(MAX_STORY_VIDEO_SECONDS);
+      if (clip) {
+        setVideo(clip);
+        setImage(null);
+      }
+    } catch (e) {
+      setNote(e instanceof Error ? e.message : 'Could not add that video.');
     }
   }
 
@@ -120,11 +142,12 @@ export default function StoryCreateScreen() {
       let mediaUrl: string | null = null;
       let voiceUrl: string | null = null;
       if (image) mediaUrl = await uploadStoryImage(me, image);
+      if (video) mediaUrl = await uploadStoryVideo(me, video);
       if (voiceUri) {
         const ext = voiceUri.split('?')[0].split('.').pop() || 'webm';
         voiceUrl = await uploadStoryVoice(me, voiceUri, ext);
       }
-      await createStory({ content: text, mediaUrl, voiceUrl });
+      await createStory({ content: text, mediaUrl, mediaType: video ? 'video' : image ? 'image' : null, voiceUrl });
       router.back();
     } catch (e) {
       setNote(e instanceof Error ? e.message : 'Could not share that story.');
@@ -132,7 +155,7 @@ export default function StoryCreateScreen() {
     }
   }
 
-  const canShare = !busy && !recording && !!(text.trim() || image || voiceUri);
+  const canShare = !busy && !recording && !!(text.trim() || image || video || voiceUri);
 
   return (
     <Screen style={{ flex: 1 }}>
@@ -154,8 +177,19 @@ export default function StoryCreateScreen() {
           backgroundColor: colors.inputBg,
           borderWidth: 1,
           borderColor: colors.border,
-        }}>
-        {image ? (
+        }}
+        testID="story-create-canvas">
+        {video ? (
+          <VideoSurface
+            uri={video.uri}
+            style={{ position: 'absolute', width: '100%', height: '100%' }}
+            contentFit="cover"
+            autoPlay
+            loop
+            muted
+            testID="story-video-preview"
+          />
+        ) : image ? (
           <Image source={{ uri: image.uri }} style={{ position: 'absolute', width: '100%', height: '100%' }} resizeMode="cover" />
         ) : (
           <LinearGradient
@@ -164,6 +198,14 @@ export default function StoryCreateScreen() {
             <Ionicons name="camera" size={34} color="rgba(255,255,255,0.45)" />
           </LinearGradient>
         )}
+        {video ? (
+          <View style={{ position: 'absolute', top: 10, left: 10, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(7,19,43,0.78)', borderRadius: 999, paddingVertical: 5, paddingHorizontal: 9 }} testID="story-video-meta">
+            <AppText style={{ color: '#fff', fontSize: 10, fontWeight: '700' }}>{`${Math.round(video.durationMs / 1000)}s · ${(video.sizeBytes / (1024 * 1024)).toFixed(1)} MB`}</AppText>
+            <Pressable onPress={() => setVideo(null)} hitSlop={8} testID="story-video-remove">
+              <Ionicons name="close-circle" size={16} color="#fff" />
+            </Pressable>
+          </View>
+        ) : null}
         {/* tap-to-edit text layer */}
         <View style={{ position: 'absolute', left: 12, right: 12, bottom: voiceUri || recording ? 46 : 12 }}>
           <TextInput
@@ -225,6 +267,7 @@ export default function StoryCreateScreen() {
       </AppText>
       <View style={{ flexDirection: 'row', gap: 9 }}>
         <Button label="Photo" variant="ghost" icon="image" small style={{ flex: 1 }} onPress={handlePhoto} />
+        <Button label="Video" variant="ghost" icon="play-circle" small style={{ flex: 1 }} onPress={handleVideo} testID="story-video-pick" />
         <Button
           label={recording ? 'Stop' : 'Voice'}
           variant="ghost"
@@ -233,8 +276,15 @@ export default function StoryCreateScreen() {
           style={{ flex: 1 }}
           onPress={() => (recording ? stopRecording() : startRecording())}
         />
-        <Button label="Text" variant="ghost" icon="chatbubble-ellipses" small style={{ flex: 1 }} onPress={() => textRef.current?.focus()} />
       </View>
+      <AppText tone="secondary" style={{ fontSize: 10, marginTop: spacing.sm }}>
+        MP4 or MOV · up to 60 seconds · 50 MB max
+      </AppText>
+      {video ? (
+        <AppText tone="secondary" style={{ fontSize: 10, marginTop: spacing.xs }} testID="video-privacy-note">
+          Privacy pass removes common location, device, and date tags. Codec-level tags may remain.
+        </AppText>
+      ) : null}
 
       {/* audience chip */}
       <View

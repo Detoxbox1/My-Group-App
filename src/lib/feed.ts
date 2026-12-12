@@ -22,7 +22,7 @@ export interface FeedPost {
   id: string;
   content: string | null;
   media_url: string | null;
-  media_type: string | null;
+  media_type: 'image' | 'video' | null;
   audience: Audience;
   author_id: string;
   created_at: string;
@@ -41,6 +41,7 @@ export interface StoryRow {
   author_id: string;
   content: string | null;
   media_url: string | null;
+  media_type: 'image' | 'video' | null;
   voice_url: string | null;
   created_at: string;
   expires_at: string;
@@ -111,6 +112,7 @@ export async function fetchPost(postId: string): Promise<FeedPost | null> {
 export async function createPost(input: {
   content?: string | null;
   mediaUrl?: string | null;
+  mediaType?: 'image' | 'video' | null;
   audience: Audience;
   pollId?: string | null;
 }): Promise<string> {
@@ -121,7 +123,7 @@ export async function createPost(input: {
       author_id: me,
       content: input.content ?? null,
       media_url: input.mediaUrl ?? null,
-      media_type: input.mediaUrl ? 'image' : null,
+      media_type: input.mediaUrl ? (input.mediaType ?? 'image') : null,
       audience: input.audience,
       poll_id: input.pollId ?? null,
     })
@@ -322,7 +324,12 @@ export async function fetchActivity(): Promise<ActivityItem[]> {
   const me = await userId();
   const weekAgo = new Date(Date.now() - 7 * 864e5).toISOString();
 
-  const [follows, likes, comments] = await Promise.all([
+  const [preferences, follows, likes, comments] = await Promise.all([
+    supabase()
+      .from('user_settings')
+      .select('notify_friends, notify_posts')
+      .eq('user_id', me)
+      .maybeSingle(),
     supabase()
       .from('follows')
       .select('follower_id, created_at')
@@ -349,19 +356,19 @@ export async function fetchActivity(): Promise<ActivityItem[]> {
 
   type Raw = { follower_id?: string; user_id?: string; author_id?: string; id?: string; created_at: string };
   const raw: { kind: ActivityItem['kind']; actorId: string; created_at: string; key: string }[] = [
-    ...(follows.data ?? []).map((r: Raw) => ({
+    ...(preferences.data?.notify_friends === false ? [] : follows.data ?? []).map((r: Raw) => ({
       kind: 'follow' as const,
       actorId: r.follower_id as string,
       created_at: r.created_at,
       key: 'f' + r.follower_id + r.created_at,
     })),
-    ...(likes.data ?? []).map((r: Raw) => ({
+    ...(preferences.data?.notify_posts === false ? [] : likes.data ?? []).map((r: Raw) => ({
       kind: 'like' as const,
       actorId: r.user_id as string,
       created_at: r.created_at,
       key: 'l' + r.user_id + r.created_at,
     })),
-    ...(comments.data ?? []).map((r: Raw) => ({
+    ...(preferences.data?.notify_posts === false ? [] : comments.data ?? []).map((r: Raw) => ({
       kind: 'comment' as const,
       actorId: r.author_id as string,
       created_at: r.created_at,

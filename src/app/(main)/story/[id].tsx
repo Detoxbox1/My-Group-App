@@ -13,6 +13,7 @@ import { Image, Modal, Platform, Pressable, TextInput, View } from 'react-native
 
 import { Avatar } from '@/components/ui/avatar';
 import { AppText } from '@/components/ui/text';
+import { VideoSurface } from '@/components/media/video-surface';
 import { gradient, spacing } from '@/theme';
 
 import { type StoryRow, fetchStories, userId } from '@/lib/feed';
@@ -125,7 +126,7 @@ export default function StoryViewerScreen() {
 
   // auto-advance
   useEffect(() => {
-    if (!current || viewersOpen) return;
+    if (!current || viewersOpen || current.media_type === 'video') return;
     const t0 = Date.now();
     const t = setInterval(() => {
       const p = Math.min(1, (Date.now() - t0) / (SEGMENT_SECONDS * 1000));
@@ -146,6 +147,17 @@ export default function StoryViewerScreen() {
   }, [current?.id, viewersOpen]);
 
   const timeLabel = useMemo(() => (current ? `${storyAgeLabel(current.created_at)} · 24h story` : ''), [current]);
+
+  function advanceStory() {
+    setProgress(0);
+    setIdx((i) => {
+      if (!stories || i + 1 >= stories.length) {
+        router.back();
+        return i;
+      }
+      return i + 1;
+    });
+  }
 
   async function handleReply() {
     const text = reply.trim();
@@ -227,7 +239,21 @@ export default function StoryViewerScreen() {
 
   return (
     <LinearGradient colors={['#12244E', '#07132B']} style={{ flex: 1 }}>
-      {current.media_url ? (
+      {current.media_url && current.media_type === 'video' ? (
+        <View style={{ position: 'absolute', width: '100%', height: '100%' }} testID="story-video-stage">
+          <VideoSurface
+            uri={current.media_url}
+            style={{ width: '100%', height: '100%' }}
+            contentFit="cover"
+            autoPlay
+            muted
+            paused={viewersOpen}
+            onProgress={(time, duration) => setProgress(duration > 0 ? Math.min(1, time / duration) : 0)}
+            onEnd={advanceStory}
+            testID="story-video-player"
+          />
+        </View>
+      ) : current.media_url ? (
         <Image source={{ uri: current.media_url }} style={{ position: 'absolute', width: '100%', height: '100%' }} resizeMode="cover" />
       ) : null}
 
@@ -263,20 +289,24 @@ export default function StoryViewerScreen() {
         </Pressable>
       </View>
 
-      {/* tap zones */}
-      <Pressable
-        testID="story-prev"
-        onPress={() => { setProgress(0); setIdx((i) => Math.max(0, i - 1)); }}
-        style={{ position: 'absolute', left: 0, top: 70, bottom: 90, width: '30%' }}
-      />
-      <Pressable
-        testID="story-next"
-        onPress={() => {
-          if (!stories || idx + 1 >= stories.length) router.back();
-          else { setProgress(0); setIdx((i) => i + 1); }
-        }}
-        style={{ position: 'absolute', right: 0, top: 70, bottom: 90, width: '70%' }}
-      />
+      {/* Photo/text stories use tap zones; video stories keep native playback controls reachable. */}
+      {current.media_type !== 'video' ? (
+        <>
+          <Pressable
+            testID="story-prev"
+            onPress={() => { setProgress(0); setIdx((i) => Math.max(0, i - 1)); }}
+            style={{ position: 'absolute', left: 0, top: 70, bottom: 90, width: '30%' }}
+          />
+          <Pressable
+            testID="story-next"
+            onPress={() => {
+              if (!stories || idx + 1 >= stories.length) router.back();
+              else { setProgress(0); setIdx((i) => i + 1); }
+            }}
+            style={{ position: 'absolute', right: 0, top: 70, bottom: 90, width: '70%' }}
+          />
+        </>
+      ) : null}
 
       {/* text layer */}
       {current.content ? (
