@@ -31,6 +31,9 @@ export function GlassSurface({ children, style, material = 'clear', blur = 3, bo
     ? material === 'frosted' ? 'rgba(255,255,255,0.45)' : 'rgba(255,255,255,0.15)'
     : material === 'frosted' ? 'rgba(0,0,0,0.04)' : 'rgba(0,0,0,0.10)';
   const hostStyle = {
+    display: 'flex',
+    flexDirection: 'column',
+    boxSizing: 'border-box',
     position: 'relative',
     isolation: 'isolate',
     overflow: 'hidden',
