@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Modal, Pressable, View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
+import { GlassSurface } from '@/components/ui/glass-surface';
 import { AppText } from '@/components/ui/text';
 import { radii, spacing } from '@/theme';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -33,28 +34,26 @@ export function Dialog({ visible, icon = 'time-outline', title, message, onClose
         }}
         onPress={onClose}>
         <Pressable onPress={() => {}}>
-          <View
+          <GlassSurface
+            material="frosted"
             style={{
               width: 320,
-              backgroundColor: colors.surface,
               borderRadius: radii.xl,
-              borderWidth: 1,
-              borderColor: colors.border,
               padding: spacing.xl,
               alignItems: 'center',
             }}>
-            <View
+            <GlassSurface
+              material="clear"
               style={{
                 width: 52,
                 height: 52,
                 borderRadius: 26,
-                backgroundColor: colors.inputBg,
                 alignItems: 'center',
                 justifyContent: 'center',
                 marginBottom: spacing.md,
               }}>
               <Ionicons name={icon} size={24} color={colors.primary} />
-            </View>
+            </GlassSurface>
             <AppText variant="bodyBold" style={{ textAlign: 'center', marginBottom: spacing.sm }}>
               {title}
             </AppText>
@@ -76,7 +75,7 @@ export function Dialog({ visible, icon = 'time-outline', title, message, onClose
             ) : (
               <Button label="Got it" small onPress={onClose} />
             )}
-          </View>
+          </GlassSurface>
         </Pressable>
       </Pressable>
     </Modal>

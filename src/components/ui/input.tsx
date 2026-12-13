@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Pressable, TextInput, View, type TextInputProps } from 'react-native';
 
+import { GlassSurface } from '@/components/ui/glass-surface';
 import { useLocalization } from '@/i18n';
 import { radii, spacing, typography } from '@/theme';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -25,14 +26,12 @@ export function Input({ label, icon, password, multiline, style, placeholder, ..
           {label}
         </AppText>
       ) : null}
-      <View
+      <GlassSurface
+        material="frosted"
         style={{
           flexDirection: 'row',
           alignItems: multiline ? 'flex-start' : 'center',
-          backgroundColor: colors.inputBg,
           borderRadius: radii.md,
-          borderWidth: 1,
-          borderColor: colors.border,
           paddingHorizontal: spacing.lg,
           paddingVertical: multiline ? spacing.md : 0,
           height: multiline ? 110 : 52,
@@ -55,7 +54,7 @@ export function Input({ label, icon, password, multiline, style, placeholder, ..
             <Ionicons name={hidden ? 'eye-outline' : 'eye-off-outline'} size={19} color={colors.textSecondary} />
           </Pressable>
         ) : null}
-      </View>
+      </GlassSurface>
     </View>
   );
 }

@@ -9,6 +9,7 @@ import { radii, spacing } from '@/theme';
 import { useTheme } from '@/theme/ThemeProvider';
 
 import { AppText } from '@/components/ui/text';
+import { GlassSurface } from '@/components/ui/glass-surface';
 import { timeLeft, type FeedPoll } from '@/lib/feed';
 
 interface PollCardProps {
@@ -24,15 +25,7 @@ export function PollCard({ poll, onVote, onEnd, isAuthor }: PollCardProps) {
   const countFor = (i: number) => poll.vote_counts.find((v) => v.option_index === i)?.count ?? 0;
 
   return (
-    <View
-      testID="poll-card"
-      style={{
-        backgroundColor: colors.surfaceAlt,
-        borderRadius: radii.lg,
-        borderWidth: 1,
-        borderColor: colors.border,
-        padding: spacing.lg,
-      }}>
+    <GlassSurface testID="poll-card" material="frosted" style={{ borderRadius: radii.lg, padding: spacing.lg }}>
       <AppText variant="subtitle" style={{ marginBottom: spacing.md }}>
         {poll.question}
       </AppText>
@@ -46,36 +39,35 @@ export function PollCard({ poll, onVote, onEnd, isAuthor }: PollCardProps) {
             testID={`poll-option-${i}`}
             disabled={!poll.open || !onVote}
             onPress={() => onVote?.(i)}
-            style={{
-              position: 'relative',
-              overflow: 'hidden',
-              flexDirection: 'row',
-              alignItems: 'center',
-              borderRadius: radii.md,
-              borderWidth: 1,
-              borderColor: mine ? colors.accent : colors.border,
-              backgroundColor: colors.surface,
-              paddingVertical: spacing.md,
-              paddingHorizontal: spacing.md,
-              marginBottom: spacing.sm,
-            }}>
-            <View
+            style={{ marginBottom: spacing.sm }}>
+            <GlassSurface
+              material={mine ? 'tinted' : 'clear'}
               style={{
-                position: 'absolute',
-                left: 0,
-                top: 0,
-                bottom: 0,
-                width: `${pct}%`,
-                backgroundColor: mine ? colors.accent + '55' : colors.primary + '33',
-              }}
-            />
-            <AppText variant="body" style={{ flex: 1 }} numberOfLines={1}>
-              {opt}
-            </AppText>
-            <AppText variant="bodyBold" tone={mine ? 'accent' : 'secondary'}>
-              {countFor(i)}
-              {mine ? ' ✓' : ''}
-            </AppText>
+                flexDirection: 'row',
+                alignItems: 'center',
+                borderRadius: radii.md,
+                borderColor: mine ? colors.accent : colors.border,
+                paddingVertical: spacing.md,
+                paddingHorizontal: spacing.md,
+              }}>
+              <View
+                style={{
+                  position: 'absolute',
+                  left: 0,
+                  top: 0,
+                  bottom: 0,
+                  width: `${pct}%`,
+                  backgroundColor: mine ? colors.accent + '55' : colors.primary + '33',
+                }}
+              />
+              <AppText variant="body" style={{ flex: 1 }} numberOfLines={1}>
+                {opt}
+              </AppText>
+              <AppText variant="bodyBold" tone={mine ? 'accent' : 'secondary'}>
+                {countFor(i)}
+                {mine ? ' ✓' : ''}
+              </AppText>
+            </GlassSurface>
           </Pressable>
         );
       })}
@@ -98,6 +90,6 @@ export function PollCard({ poll, onVote, onEnd, isAuthor }: PollCardProps) {
           </AppText>
         </View>
       </View>
-    </View>
+    </GlassSurface>
   );
 }

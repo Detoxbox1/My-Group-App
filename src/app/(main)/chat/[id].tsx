@@ -19,6 +19,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/ui/avatar';
 import { Dialog } from '@/components/ui/dialog';
+import { GlassSurface } from '@/components/ui/glass-surface';
 import { PulseView } from '@/components/ui/motion';
 import { AppText } from '@/components/ui/text';
 import {
@@ -1073,28 +1074,28 @@ export default function ChatRoom() {
               </Pressable>
             </View>
           ) : (
-            <View
+            <GlassSurface
+              material="clear"
               style={{
                 flexDirection: 'row',
                 alignItems: 'center',
                 gap: spacing.sm,
                 paddingHorizontal: spacing.lg,
                 paddingVertical: spacing.md,
-                borderTopWidth: 1,
-                borderTopColor: colors.border,
+                borderRadius: radii.xl,
+                marginHorizontal: spacing.sm,
+                marginBottom: spacing.sm,
               }}>
               <Pressable hitSlop={6} onPress={() => setShowEmoji((s) => !s)}>
                 <Ionicons name={showEmoji ? 'happy' : 'happy-outline'} size={22} color={showEmoji ? colors.primary : colors.textSecondary} />
               </Pressable>
-              <View
+              <GlassSurface
+                material="clear"
                 style={{
                   flex: 1,
                   flexDirection: 'row',
                   alignItems: 'center',
-                  backgroundColor: colors.inputBg,
                   borderRadius: radii.pill,
-                  borderWidth: 1,
-                  borderColor: colors.border,
                   paddingHorizontal: spacing.lg,
                 }}>
                 <TextInput
@@ -1117,7 +1118,7 @@ export default function ChatRoom() {
                     }
                   }}
                 />
-              </View>
+              </GlassSurface>
               <Pressable hitSlop={6} disabled={busyMedia} onPress={() => handlePickImage('library')}>
                 <Ionicons name="image-outline" size={22} color={busyMedia ? colors.border : colors.textSecondary} />
               </Pressable>
@@ -1140,7 +1141,7 @@ export default function ChatRoom() {
                   <Ionicons name={editing ? 'checkmark' : 'arrow-up'} size={20} color="#FFFFFF" />
                 </LinearGradient>
               </Pressable>
-            </View>
+            </GlassSurface>
           )}
         </KeyboardAvoidingView>
       </SafeAreaView>
@@ -1151,10 +1152,10 @@ export default function ChatRoom() {
           style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'flex-end' }}
           onPress={() => setActionMsg(null)}>
           <Pressable onPress={() => {}}>
-            <View
+            <GlassSurface
               testID="action-sheet"
+              material="frosted"
               style={{
-                backgroundColor: colors.surface,
                 borderTopLeftRadius: radii.xl,
                 borderTopRightRadius: radii.xl,
                 padding: spacing.xl,
@@ -1247,7 +1248,7 @@ export default function ChatRoom() {
                   />
                 ) : null}
               </View>
-            </View>
+            </GlassSurface>
           </Pressable>
         </Pressable>
       </Modal>
@@ -1258,13 +1259,11 @@ export default function ChatRoom() {
           style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center', padding: spacing.xl }}
           onPress={() => setPickerFor(null)}>
           <Pressable onPress={() => {}}>
-            <View
+            <GlassSurface
+              material="frosted"
               style={{
                 width: 320,
-                backgroundColor: colors.surface,
                 borderRadius: radii.xl,
-                borderWidth: 1,
-                borderColor: colors.border,
                 padding: spacing.lg,
               }}>
               <AppText variant="caption" tone="secondary" style={{ textAlign: 'center', marginBottom: spacing.md }}>
@@ -1293,7 +1292,7 @@ export default function ChatRoom() {
                   </Pressable>
                 ))}
               </ScrollView>
-            </View>
+            </GlassSurface>
           </Pressable>
         </Pressable>
       </Modal>

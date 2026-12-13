@@ -5,7 +5,7 @@ import { useEffect } from 'react';
 import { Platform } from 'react-native';
 
 import { AuthProvider } from '@/auth/AuthProvider';
-import { LiquidGlassProvider } from '@/components/ui/liquid-glass-provider';
+import { GlassBlurTargetProvider } from '@/components/ui/glass-surface';
 import { MotionProvider } from '@/components/ui/motion';
 import { LocalizationProvider } from '@/i18n';
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
@@ -50,13 +50,15 @@ function RootNavigator() {
   return (
     <>
       <StatusBar style={isDark ? 'light' : 'dark'} />
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          animation: 'fade',
-          contentStyle: { backgroundColor: colors.background },
-        }}
-      />
+      <GlassBlurTargetProvider>
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            animation: 'fade',
+            contentStyle: { backgroundColor: colors.background },
+          }}
+        />
+      </GlassBlurTargetProvider>
     </>
   );
 }
@@ -72,9 +74,5 @@ export default function RootLayout() {
     </LocalizationProvider>
   );
 
-  return (
-    <MotionProvider>
-      <LiquidGlassProvider>{app}</LiquidGlassProvider>
-    </MotionProvider>
-  );
+  return <MotionProvider>{app}</MotionProvider>;
 }

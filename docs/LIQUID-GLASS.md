@@ -1,27 +1,12 @@
-# Liquid Glass UI
+# Native glass surfaces
 
-My Group uses the MIT-licensed Android UI library from
-[`AboodyAlaze/expo-liquid-glass-ui-android`](https://github.com/AboodyAlaze/expo-liquid-glass-ui-android)
-(version `1.3.0`, installed as `expo-liquid-glass-ui-android`). Its Expo SDK 58 / React Native
-0.88 baseline matches this project.
+The interaction and visual direction follows [bilalgursen/liquid-glass](https://github.com/bilalgursen/liquid-glass): clear glass controls, frosted panels, a restrained rim, and spring press feedback. That repository targets React DOM, Tailwind CSS v4, and WebGL2; it is not a React Native component package. The app therefore uses a native-compatible rendering layer rather than importing its web controls.
 
-## Integration
+## Implementation
 
-- `LiquidGlassProvider` is installed once in `src/app/_layout.tsx` with adaptive `auto` quality.
-- The shared `Card` renders as `GlassCard` on Android; on iOS and web it keeps the app's existing
-  card appearance and entrance animation.
-- Secondary buttons use the library's interactive `GlassButton` on Android. Branded primary and
-  danger/ghost actions retain their existing styles.
-- The shared glass surfaces use restrained tint, refraction, chroma, and highlight values.
+- `src/components/ui/glass-surface.tsx` is the shared native glass primitive.
+- `expo-blur` provides the platform blur. On Android 12+ the surface uses Expo's `dimezisBlurViewSdk31Plus` method with a root `BlurTargetView`; earlier Android versions keep the translucent tint/rim fallback.
+- Shared cards, buttons, inputs, search, icon controls, badges, dialogs, feed posts, poll options, chat bubbles, and the bottom tab bar use this primitive.
+- Existing `ScalePressable` supplies a small spring response; reduced-motion settings remain respected.
 
-The package contains Android native code, so a native rebuild is required after installation; it
-will not run in Expo Go. Expo autolinking discovers the Android module from the package. Run:
-
-```bash
-npx expo prebuild --platform android --no-install
-cd android && ./gradlew assembleRelease
-```
-
-The library's adaptive quality mode falls back to a lightweight frosted surface on older or
-lower-powered devices. The native release build still needs validation on an Android SDK-equipped
-machine/device before shipping.
+The native adaptation intentionally follows the reference's fallback colors and hierarchy. The original WebGL2 lens/refraction renderer and its pointer physics are not running in this React Native app, so this is a native visual/interaction match rather than a pixel-identical rendering of the web demo.

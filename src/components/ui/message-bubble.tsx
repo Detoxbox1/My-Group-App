@@ -2,13 +2,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { View } from 'react-native';
 
 import type { MockMessage } from '@/data/mock';
+import { GlassSurface } from '@/components/ui/glass-surface';
 import { radii, spacing } from '@/theme';
-import { useTheme } from '@/theme/ThemeProvider';
 
 import { AppText } from './text';
 
 export function MessageBubble({ message }: { message: MockMessage }) {
-  const { colors } = useTheme();
   const mine = message.mine;
 
   return (
@@ -19,11 +18,9 @@ export function MessageBubble({ message }: { message: MockMessage }) {
         marginBottom: spacing.md,
         alignItems: mine ? 'flex-end' : 'flex-start',
       }}>
-      <View
+      <GlassSurface
+        material={mine ? 'tinted' : 'frosted'}
         style={{
-          backgroundColor: mine ? colors.primary : colors.surface,
-          borderWidth: mine ? 0 : 1,
-          borderColor: colors.border,
           borderRadius: radii.lg,
           borderBottomRightRadius: mine ? 4 : radii.lg,
           borderBottomLeftRadius: mine ? radii.lg : 4,
@@ -46,22 +43,20 @@ export function MessageBubble({ message }: { message: MockMessage }) {
             />
           ) : null}
         </View>
-      </View>
+      </GlassSurface>
       {message.reaction ? (
-        <View
+        <GlassSurface
+          material="clear"
           style={{
             marginTop: -8,
             marginRight: mine ? 8 : 0,
             marginLeft: mine ? 0 : 8,
-            backgroundColor: colors.surface,
-            borderWidth: 1,
-            borderColor: colors.border,
             borderRadius: radii.pill,
             paddingHorizontal: spacing.sm,
             paddingVertical: 2,
           }}>
           <AppText variant="tiny">{message.reaction}</AppText>
-        </View>
+        </GlassSurface>
       ) : null}
     </View>
   );

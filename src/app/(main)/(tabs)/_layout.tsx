@@ -1,13 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
+import { StyleSheet } from 'react-native';
 
+import { GlassSurface } from '@/components/ui/glass-surface';
 import { useLocalization } from '@/i18n';
 import { useTheme } from '@/theme/ThemeProvider';
 
-/**
- * v1.5 tab bar (mockup A1): Feed / Chats / Discover / Calls / Profile.
- * friends + groups stay as hidden routes (linked from Home flows).
- */
+function GlassTabBarBackground() {
+  return <GlassSurface material="clear" style={StyleSheet.absoluteFill} borderRadius={26} blur={28} />;
+}
+
+/** v1.5 tab bar (mockup A1): Feed / Chats / Discover / Calls / Profile. */
 export default function TabsLayout() {
   const { colors } = useTheme();
   const { t } = useLocalization();
@@ -17,13 +20,19 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textSecondary,
+        tabBarBackground: () => <GlassTabBarBackground />,
         tabBarStyle: {
-          backgroundColor: colors.tabBar,
-          borderTopColor: colors.border,
-          borderTopWidth: 1,
-          height: 64,
-          paddingTop: 6,
-          paddingBottom: 10,
+          backgroundColor: 'transparent',
+          borderTopWidth: 0,
+          elevation: 0,
+          shadowOpacity: 0,
+          height: 72,
+          paddingTop: 7,
+          paddingBottom: 8,
+          marginHorizontal: 12,
+          marginBottom: 8,
+          borderRadius: 26,
+          overflow: 'hidden',
         },
         tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
         tabBarBadgeStyle: { backgroundColor: '#086BFA', fontSize: 10 },

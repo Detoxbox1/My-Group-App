@@ -8,6 +8,7 @@ import { Pressable, View } from 'react-native';
 
 import { radii, spacing } from '@/theme';
 import { useTheme } from '@/theme/ThemeProvider';
+import { GlassSurface } from '@/components/ui/glass-surface';
 
 import { Avatar } from '@/components/ui/avatar';
 import { VideoSurface } from '@/components/media/video-surface';
@@ -37,14 +38,10 @@ export function PostCard({ post, onPress, onLike, onComment, onAuthor, onVote, o
     <Pressable
       testID="post-card"
       onPress={onPress}
-      style={{
-        backgroundColor: colors.surface,
-        borderRadius: radii.lg,
-        borderWidth: 1,
-        borderColor: colors.border,
-        padding: spacing.lg,
-        marginBottom: spacing.md,
-      }}>
+      style={{ marginBottom: spacing.md }}>
+      <GlassSurface
+        material="frosted"
+        style={{ borderRadius: radii.lg, padding: spacing.lg }}>
       <Pressable onPress={onAuthor} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
         <Avatar
           initials={initialsOf(post.full_name, post.username)}
@@ -136,6 +133,7 @@ export function PostCard({ post, onPress, onLike, onComment, onAuthor, onVote, o
           <Ionicons name="share-social-outline" size={18} color={colors.textSecondary} />
         </View>
       </View>
+      </GlassSurface>
     </Pressable>
   );
 }

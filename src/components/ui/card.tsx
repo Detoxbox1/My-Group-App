@@ -3,7 +3,7 @@ import { type ViewStyle } from 'react-native';
 
 import { FadeInView } from '@/components/ui/motion';
 import { radii, spacing } from '@/theme';
-import { useTheme } from '@/theme/ThemeProvider';
+import { GlassSurface } from '@/components/ui/glass-surface';
 
 interface CardProps {
   children: ReactNode;
@@ -13,21 +13,19 @@ interface CardProps {
 }
 
 export function Card({ children, style, padded = true, testID }: CardProps) {
-  const { colors } = useTheme();
   return (
-    <FadeInView
-      testID={testID}
-      style={[
-        {
-          backgroundColor: colors.surface,
-          borderRadius: radii.lg,
-          borderWidth: 1,
-          borderColor: colors.border,
-          padding: padded ? spacing.lg : 0,
-        },
-        style,
-      ]}>
-      {children}
+    <FadeInView testID={testID}>
+      <GlassSurface
+        material="frosted"
+        style={[
+          {
+            borderRadius: radii.lg,
+            padding: padded ? spacing.lg : 0,
+          },
+          style,
+        ]}>
+        {children}
+      </GlassSurface>
     </FadeInView>
   );
 }

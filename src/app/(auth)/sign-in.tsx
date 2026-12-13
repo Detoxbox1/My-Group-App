@@ -7,28 +7,19 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/auth/AuthProvider';
 import { Button } from '@/components/ui/button';
+import { GlassSurface } from '@/components/ui/glass-surface';
 import { Input } from '@/components/ui/input';
 import { AppText } from '@/components/ui/text';
 import { palette, spacing } from '@/theme';
 import { useTheme } from '@/theme/ThemeProvider';
 
-/** Round glass button that always reads on the dark blend zone. */
+/** Solid round icon button for clear contrast on the blended header. */
 function TopRoundButton({ icon, onPress }: { icon: keyof typeof Ionicons.glyphMap; onPress?: () => void }) {
   return (
-    <Pressable
-      onPress={onPress}
-      hitSlop={8}
-      style={{
-        width: 42,
-        height: 42,
-        borderRadius: 21,
-        backgroundColor: 'rgba(255,255,255,0.14)',
-        borderWidth: 1,
-        borderColor: 'rgba(255,255,255,0.22)',
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}>
-      <Ionicons name={icon} size={20} color={palette.white} />
+    <Pressable onPress={onPress} hitSlop={8} accessibilityRole="button">
+      <GlassSurface style={{ width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' }}>
+        <Ionicons name={icon} size={20} color={palette.white} />
+      </GlassSurface>
     </Pressable>
   );
 }
