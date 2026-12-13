@@ -5,7 +5,6 @@ import { useEffect } from 'react';
 import { Platform } from 'react-native';
 
 import { AuthProvider } from '@/auth/AuthProvider';
-import { GlassBlurTargetProvider } from '@/components/ui/glass-surface';
 import { MotionProvider } from '@/components/ui/motion';
 import { LocalizationProvider } from '@/i18n';
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
@@ -50,15 +49,13 @@ function RootNavigator() {
   return (
     <>
       <StatusBar style={isDark ? 'light' : 'dark'} />
-      <GlassBlurTargetProvider>
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            animation: 'fade',
-            contentStyle: { backgroundColor: colors.background },
-          }}
-        />
-      </GlassBlurTargetProvider>
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          animation: 'fade',
+          contentStyle: { backgroundColor: colors.background },
+        }}
+      />
     </>
   );
 }

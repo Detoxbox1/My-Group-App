@@ -46,6 +46,11 @@ jobs:
       - name: Install JavaScript dependencies
         run: npm ci
 
+      - name: Export React DOM app for Android WebView
+        run: |
+          npx expo export --platform web --output-dir /tmp/my-group-web --max-workers 1
+          node scripts/prepare-android-web.mjs /tmp/my-group-web android/app/src/main/assets/webapp
+
       - name: Create temporary test signing key
         run: |
           keytool -genkeypair -v \

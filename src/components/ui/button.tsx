@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { StyleSheet, View, type ViewStyle } from 'react-native';
+import { Platform, StyleSheet, View, type ViewStyle } from 'react-native';
 
 import { ScalePressable } from '@/components/ui/motion';
 import { GlassSurface, type GlassMaterial } from '@/components/ui/glass-surface';
@@ -46,7 +46,7 @@ export function Button({ label, onPress, variant = 'primary', icon, disabled, sm
       accessibilityRole="button"
       accessibilityState={{ disabled: !!disabled }}>
       <GlassSurface material={material} style={base}>
-        {isTinted ? (
+        {isTinted && Platform.OS !== 'web' ? (
           <LinearGradient
             pointerEvents="none"
             colors={[...gradient.brand]}
