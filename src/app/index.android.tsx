@@ -22,14 +22,11 @@ export default function AndroidDomApp() {
   return (
     <View style={{ flex: 1, backgroundColor: '#07132B' }}>
       <WebView
-        source={{ uri: 'file:///android_asset/webapp/index.html' }}
+        source={{ uri: 'https://appassets.androidplatform.net/' }}
         originWhitelist={['*']}
         javaScriptEnabled
         domStorageEnabled
         sharedCookiesEnabled
-        allowFileAccess
-        allowFileAccessFromFileURLs
-        allowUniversalAccessFromFileURLs
         allowsInlineMediaPlayback
         mediaPlaybackRequiresUserAction={false}
         mixedContentMode="compatibility"
