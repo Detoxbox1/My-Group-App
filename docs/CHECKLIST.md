@@ -97,7 +97,7 @@
 ## Phase 8 — Hardening
 - [x] RLS live test suite (**`scripts/rls-tests.mjs` — 25/25 checks, 3 seeded accounts, self-cleaning**, verified 2026-12-11)
 - [x] Rate limiting live (migration **0011**: 30 msgs/min + 20 friend-req/day triggers; verified by probe) + block-stops-friend-requests (DB trigger, verified both directions)
-- [ ] Full security audit pass (PLAN §23 matrix) before Play submission
+- [~] Static repository security audit and fixes completed; migration `0026_security_and_private_chat_media.sql` is not yet applied, so live database/RLS validation against the PLAN §23 matrix remains before Play submission
 - [ ] Performance pass · beta bug fixes
 
 ## Phase 9 — Release

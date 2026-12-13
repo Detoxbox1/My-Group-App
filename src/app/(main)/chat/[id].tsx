@@ -41,7 +41,7 @@ import {
   type MessageRow,
   type Reaction,
 } from '@/lib/chat';
-import { pickImage, uploadChatImage, uploadVoiceNote } from '@/lib/media';
+import { deletePrivateChatMedia, pickImage, resolveChatMediaUrl, uploadChatImage, uploadVoiceNote } from '@/lib/media';
 import { colorForId, initialsOf } from '@/lib/profiles';
 import { getSupabase as getSupabaseRaw } from '@/lib/supabase';
 import { startCall, type CallMode } from '@/lib/calls';
@@ -295,7 +295,14 @@ export default function ChatRoom() {
         { event: 'INSERT', schema: 'public', table: 'messages', filter: `conversation_id=eq.${convId}` },
         (payload) => {
           const m = payload.new as unknown as MessageRow;
-          setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [{ ...m, reactions: m.reactions ?? [] }, ...prev]));
+          void (async () => {
+            let mediaUrl = m.media_url;
+            if (m.media_url) {
+              try { mediaUrl = await resolveChatMediaUrl(m.media_url); } catch { mediaUrl = null; }
+            }
+            const hydrated = { ...m, media_url: mediaUrl, media_storage_path: m.media_url, reactions: m.reactions ?? [] };
+            setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [hydrated, ...prev]));
+          })();
           if (m.sender_id !== meId) {
             markRead(convId, m.id).catch(() => {});
           }
@@ -312,7 +319,6 @@ export default function ChatRoom() {
                 ? {
                     ...x,
                     content: u.content,
-                    media_url: u.media_url,
                     media_type: u.media_type ?? x.media_type,
                     edited_at: u.edited_at,
                     deleted_at: u.deleted_at,
@@ -451,7 +457,8 @@ export default function ChatRoom() {
     setReplyTo(null);
     const optimistic = optimisticMessage({
       content: media.caption ?? null,
-      media_url: media.url,
+      media_url: null,
+      media_storage_path: media.url,
       media_type: media.type,
       reply_to_id: replyingTo?.id ?? null,
       reply_preview: replyingTo ? (replyingTo.content ?? 'Media') : null,
@@ -461,8 +468,17 @@ export default function ChatRoom() {
       const sent = await sendMediaMessage(convId, { ...media, replyToId: replyingTo?.id });
       settleMessage(optimistic.id, sent);
       markRead(convId, sent.id).catch(() => {});
+      try {
+        const displayUrl = await resolveChatMediaUrl(media.url);
+        setMessages((prev) => prev.map((message) => message.id === sent.id
+          ? { ...message, media_url: displayUrl, media_storage_path: media.url }
+          : message));
+      } catch {
+        setNote('The message was sent, but its attachment could not be opened.');
+      }
     } catch (e) {
       setMessages((prev) => prev.filter((m) => m.id !== optimistic.id));
+      await deletePrivateChatMedia(media.url).catch(() => {});
       setNote(e instanceof Error ? e.message : 'Could not send the media.');
     }
   }
@@ -473,7 +489,7 @@ export default function ChatRoom() {
     try {
       const image = await pickImage(source);
       if (!image) return; // user cancelled
-      const url = await uploadChatImage(meId, image);
+      const url = await uploadChatImage(convId, meId, image);
       await sendMedia({ url, type: 'image' });
     } catch (e) {
       setNote(e instanceof Error ? e.message : 'Could not send that photo.');
@@ -525,7 +541,7 @@ export default function ChatRoom() {
       const uri = recorder.uri;
       if (!uri) throw new Error('No audio captured.');
       const ext = uri.split('?')[0].split('.').pop() || 'webm';
-      const url = await uploadVoiceNote(meId, uri, ext);
+      const url = await uploadVoiceNote(convId, meId, uri, ext);
       await sendMedia({ url, type: 'voice' });
     } catch (e) {
       setNote(e instanceof Error ? e.message : 'Could not send the voice note.');

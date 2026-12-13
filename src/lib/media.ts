@@ -214,7 +214,75 @@ export async function releasePickedVideo(video: PickedVideo): Promise<void> {
   await FileSystem.deleteAsync(video.uri, { idempotent: true }).catch(() => {});
 }
 
-/** Upload raw bytes to the media bucket; returns the public URL. */
+/** Upload a private chat attachment. The path is scoped to a conversation and uploader. */
+async function uploadPrivateChatBlob(
+  conversationId: string,
+  userId: string,
+  blob: Blob,
+  contentType: string,
+  extension: string,
+): Promise<string> {
+  const suffix = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  const path = `${conversationId}/${userId}/${suffix}.${extension}`;
+  const { error } = await supabase().storage.from('chat-media').upload(path, blob, {
+    contentType,
+    upsert: false,
+  });
+  if (error) throw new Error(error.message);
+  return path;
+}
+
+/** Resolve a private object path to a short-lived URL using current membership RLS. */
+export async function resolveChatMediaUrl(path: string | null): Promise<string | null> {
+  if (!path) return null;
+  // Legacy public media links remain readable for existing conversations. New uploads
+  // are always private bucket paths and are signed only for a current member.
+  if (/^https?:\/\//i.test(path)) return path;
+  const { data, error } = await supabase().storage.from('chat-media').createSignedUrl(path, 60 * 60);
+  if (error) throw new Error('This chat attachment is no longer available to your account.');
+  return data.signedUrl;
+}
+
+export async function deletePrivateChatMedia(path: string | null): Promise<void> {
+  if (!path || /^https?:\/\//i.test(path)) return;
+  const { error } = await supabase().storage.from('chat-media').remove([path]);
+  if (error) throw new Error(error.message);
+}
+
+/** Copy an authorized message attachment into the recipient conversation when forwarding. */
+export async function copyChatMediaToConversation(
+  sourcePath: string,
+  targetConversationId: string,
+  type: 'image' | 'voice',
+): Promise<string> {
+  const { data: { user }, error: authError } = await supabase().auth.getUser();
+  if (authError) throw new Error(authError.message);
+  if (!user) throw new Error('Not signed in.');
+  const sourceUrl = await resolveChatMediaUrl(sourcePath);
+  if (!sourceUrl) throw new Error('The attachment is no longer available.');
+  const response = await fetch(sourceUrl);
+  if (!response.ok) throw new Error('Could not access the attachment to forward it.');
+  const blob = await response.blob();
+  if (type === 'image') {
+    const mime = blob.type.toLowerCase();
+    const imageType = mime.includes('png') ? 'image/png' : mime.includes('webp') ? 'image/webp' : 'image/jpeg';
+    const extension = imageType === 'image/png' ? 'png' : imageType === 'image/webp' ? 'webp' : 'jpg';
+    return uploadPrivateChatBlob(targetConversationId, user.id, blob, imageType, extension);
+  }
+  const mime = blob.type.toLowerCase();
+  const audioType = mime.includes('ogg') ? 'audio/ogg'
+    : mime.includes('mpeg') ? 'audio/mpeg'
+    : mime.includes('aac') ? 'audio/aac'
+      : mime.includes('mp4') || mime.includes('m4a') ? 'audio/mp4'
+        : 'audio/webm';
+  const extension = audioType === 'audio/ogg' ? 'ogg'
+    : audioType === 'audio/mpeg' ? 'mp3'
+      : audioType === 'audio/aac' ? 'aac'
+        : audioType === 'audio/mp4' ? 'm4a' : 'webm';
+  return uploadPrivateChatBlob(targetConversationId, user.id, blob, audioType, extension);
+}
+
+/** Upload raw bytes to the public media bucket for non-chat content. */
 async function uploadBlob(path: string, blob: Blob, contentType: string): Promise<string> {
   const s = supabase();
   const { error } = await s.storage.from('media').upload(path, blob, { contentType, upsert: true });
@@ -313,10 +381,10 @@ export async function uploadPostVideo(userId: string, video: PickedVideo): Promi
   return uploadVideoResumable(`${userId}/post/${video.fileName}`, video);
 }
 
-/** Chat photo: {userId}/chat/{ts}.jpg (EXIF already stripped by pickImage). */
-export async function uploadChatImage(userId: string, image: PickedImage): Promise<string> {
+/** Chat photo: private to conversation members; EXIF is already stripped by pickImage. */
+export async function uploadChatImage(conversationId: string, userId: string, image: PickedImage): Promise<string> {
   const blob = await (await fetch(image.uri)).blob();
-  return uploadBlob(`${userId}/chat/${Date.now()}.jpg`, blob, 'image/jpeg');
+  return uploadPrivateChatBlob(conversationId, userId, blob, 'image/jpeg', 'jpg');
 }
 
 /** Group avatar/cover: {convId}/{kind}/{ts}.jpg. */
@@ -325,10 +393,25 @@ export async function uploadGroupImage(convId: string, kind: 'avatar' | 'cover',
   return uploadBlob(`${convId}/${kind}/${Date.now()}.jpg`, blob, 'image/jpeg');
 }
 
-/** Voice note: {userId}/chat/{ts}.{ext}. */
-export async function uploadVoiceNote(userId: string, localUri: string, ext: string): Promise<string> {
+/** Voice note: stored privately and readable only by current conversation members. */
+export async function uploadVoiceNote(
+  conversationId: string,
+  userId: string,
+  localUri: string,
+  ext: string,
+): Promise<string> {
   const blob = await (await fetch(localUri)).blob();
-  return uploadBlob(`${userId}/chat/${Date.now()}.${ext}`, blob, blob.type || 'audio/webm');
+  const mime = blob.type.toLowerCase();
+  const audioType = mime.includes('ogg') ? 'audio/ogg'
+    : mime.includes('mpeg') ? 'audio/mpeg'
+      : mime.includes('aac') ? 'audio/aac'
+        : mime.includes('mp4') || ext === 'm4a' ? 'audio/mp4'
+          : 'audio/webm';
+  const extension = audioType === 'audio/ogg' ? 'ogg'
+    : audioType === 'audio/mpeg' ? 'mp3'
+      : audioType === 'audio/aac' ? 'aac'
+        : audioType === 'audio/mp4' ? 'm4a' : 'webm';
+  return uploadPrivateChatBlob(conversationId, userId, blob, audioType, extension);
 }
 
 /** Story photo: {userId}/story/{ts}.jpg (own-folder storage policy). */

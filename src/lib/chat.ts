@@ -1,4 +1,5 @@
 import { getSupabase as getSupabaseRaw } from '@/lib/supabase';
+import { copyChatMediaToConversation, deletePrivateChatMedia, resolveChatMediaUrl } from '@/lib/media';
 
 /** Non-null accessor: throws a friendly error when Supabase isn't configured. */
 function getSupabase() {
@@ -37,6 +38,8 @@ export interface MessageRow {
   sender_avatar: string | null;
   content: string | null;
   media_url: string | null;
+  /** Original private object path, retained for safe forwarding. */
+  media_storage_path?: string | null;
   media_type: string | null;
   reply_to_id: string | null;
   reply_preview: string | null;
@@ -64,9 +67,19 @@ export async function fetchMessages(conversationId: string, before?: string, lim
     lim: limit,
   });
   if (error) throw new Error(error.message);
-  return ((data ?? []) as Record<string, unknown>[]).map((m) => ({
-    ...(m as unknown as MessageRow),
-    reactions: Array.isArray(m.reactions) ? (m.reactions as Reaction[]) : [],
+  const rows = (data ?? []) as Record<string, unknown>[];
+  return Promise.all(rows.map(async (m) => {
+    const path = typeof m.media_url === 'string' ? m.media_url : null;
+    let mediaUrl: string | null = null;
+    if (path) {
+      try { mediaUrl = await resolveChatMediaUrl(path); } catch { mediaUrl = null; }
+    }
+    return {
+      ...(m as unknown as MessageRow),
+      media_url: mediaUrl,
+      media_storage_path: path,
+      reactions: Array.isArray(m.reactions) ? (m.reactions as Reaction[]) : [],
+    };
   }));
 }
 
@@ -184,15 +197,21 @@ export async function editMessage(messageId: string, content: string): Promise<v
 /** Soft-delete a message (own always; owner/admin may moderate in groups). */
 export async function deleteMessage(messageId: string): Promise<void> {
   const supabase = getSupabase();
+  const { data: before } = await supabase.from('messages').select('media_url').eq('id', messageId).maybeSingle();
   const { error } = await supabase.rpc('delete_message', { msg_id: messageId });
   if (error) throw new Error(error.message);
+  if (before?.media_url && !/^https?:\/\//i.test(before.media_url)) {
+    await deletePrivateChatMedia(before.media_url).catch(() => {});
+  }
 }
 
 /** Forward a message's content/media into another conversation. */
 export async function forwardMessage(source: MessageRow, targetConversationId: string): Promise<void> {
   if (source.media_url && (source.media_type === 'image' || source.media_type === 'voice')) {
+    const sourcePath = source.media_storage_path ?? source.media_url;
+    const path = await copyChatMediaToConversation(sourcePath, targetConversationId, source.media_type);
     await sendMediaMessage(targetConversationId, {
-      url: source.media_url,
+      url: path,
       type: source.media_type,
       caption: source.content ?? undefined,
     });
@@ -263,7 +282,13 @@ export async function listMediaMessages(conversationId: string, limit = 30): Pro
     .order('created_at', { ascending: false })
     .limit(limit);
   if (error) throw new Error(error.message);
-  return (data ?? []) as MediaItem[];
+  return Promise.all(((data ?? []) as MediaItem[]).map(async (item) => {
+    try {
+      return { ...item, media_url: (await resolveChatMediaUrl(item.media_url)) ?? '' };
+    } catch {
+      return { ...item, media_url: '' };
+    }
+  }));
 }
 
 /** Search message text inside one conversation. */
@@ -286,22 +311,9 @@ export async function searchMessages(conversationId: string, query: string, limi
 /** Members of a group conversation with profile cards. */
 export async function listGroupMembers(conversationId: string): Promise<GroupMember[]> {
   const supabase = getSupabase();
-  const { data, error } = await supabase
-    .from('conversation_participants')
-    .select('user_id, role, profiles(full_name, username, avatar_url, last_seen_at)')
-    .eq('conversation_id', conversationId);
+  const { data, error } = await supabase.rpc('list_conversation_members', { conv: conversationId });
   if (error) throw new Error(error.message);
-  return ((data ?? []) as Record<string, unknown>[]).map((row) => {
-    const p = (row.profiles ?? {}) as Record<string, unknown>;
-    return {
-      user_id: String(row.user_id),
-      role: String(row.role ?? 'member'),
-      full_name: (p.full_name as string) ?? null,
-      username: (p.username as string) ?? null,
-      avatar_url: (p.avatar_url as string) ?? null,
-      last_seen_at: (p.last_seen_at as string) ?? null,
-    };
-  });
+  return (data ?? []) as GroupMember[];
 }
 
 export function formatTime(iso: string): string {
@@ -447,10 +459,10 @@ export async function updateGroupProfile(
   });
   if (error) throw new Error(error.message);
   if (patch.category !== undefined) {
-    const { error: categoryError } = await supabase
-      .from('conversations')
-      .update({ category: patch.category })
-      .eq('id', conversationId);
+    const { error: categoryError } = await supabase.rpc('set_group_category', {
+      conv: conversationId,
+      p_category: patch.category,
+    });
     if (categoryError) throw new Error(categoryError.message);
   }
 }

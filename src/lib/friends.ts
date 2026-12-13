@@ -124,16 +124,11 @@ export async function sendFriendRequest(otherId: string): Promise<Relationship> 
 /** Accept or decline an incoming request (decline = remove the row). */
 export async function respondToRequest(requestId: string, accept: boolean): Promise<void> {
   const supabase = getSupabase();
-  if (accept) {
-    const { error } = await supabase
-      .from('friendships')
-      .update({ status: 'accepted', updated_at: new Date().toISOString() })
-      .eq('id', requestId);
-    if (error) throw new Error(error.message);
-  } else {
-    const { error } = await supabase.from('friendships').delete().eq('id', requestId);
-    if (error) throw new Error(error.message);
-  }
+  const { error } = await supabase.rpc('respond_to_friend_request', {
+    p_request_id: requestId,
+    p_accept: accept,
+  });
+  if (error) throw new Error(error.message);
 }
 
 /** Cancel my outgoing request. */

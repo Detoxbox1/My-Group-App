@@ -76,7 +76,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let active = true;
     const touchPresence = () => {
       if (!active || AppState.currentState !== 'active') return;
-      void supabase.from('profiles').update({ last_seen_at: new Date().toISOString() }).eq('id', userId).then(() => {});
+      void supabase.rpc('touch_presence').then(() => {});
     };
     touchPresence();
     const timer = setInterval(touchPresence, 60_000);

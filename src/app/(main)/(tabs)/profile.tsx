@@ -88,21 +88,35 @@ export default function Profile() {
               const { data: userData } = await supabase.auth.getUser();
               const uid = userData.user?.id;
               // best-effort: purge own media folder (chat photos, voice notes, avatar/cover)
+              // Purge the user's public media folder while their storage authorization is active.
               if (uid) {
                 try {
                   const paths = await listAllMedia(supabase, uid);
                   if (paths.length) await supabase.storage.from('media').remove(paths);
                 } catch {
-                  /* best effort — RPC tombstones message rows regardless */
+                  /* best effort */
                 }
               }
-              // wipe account data + auth user; returns message-media paths for cleanup
-              const { data: mediaUrls } = await supabase.rpc('delete_my_account');
+              // Wipe account data + auth user; returns chat-media paths for cleanup.
+              const { data: mediaUrls, error: deleteError } = await supabase.rpc('delete_my_account');
+              if (deleteError) throw deleteError;
               try {
-                const leftover = (mediaUrls as string[] | null ?? [])
-                  .map((u) => u.split('/object/public/media/')[1])
-                  .filter((p): p is string => Boolean(p));
-                if (leftover.length) await supabase.storage.from('media').remove(leftover);
+                const paths = (mediaUrls as string[] | null) ?? [];
+                const privateChatPaths = paths
+                  .filter((value) => value.startsWith('chat-media:'))
+                  .map((value) => value.slice('chat-media:'.length));
+                const publicMediaPaths = paths.flatMap((value) => {
+                  try {
+                    const parsed = new URL(value);
+                    const marker = '/storage/v1/object/public/media/';
+                    const at = parsed.pathname.indexOf(marker);
+                    return at < 0 ? [] : [decodeURIComponent(parsed.pathname.slice(at + marker.length))];
+                  } catch {
+                    return [];
+                  }
+                });
+                if (privateChatPaths.length) await supabase.storage.from('chat-media').remove(privateChatPaths);
+                if (publicMediaPaths.length) await supabase.storage.from('media').remove(publicMediaPaths);
               } catch {
                 /* best effort */
               }

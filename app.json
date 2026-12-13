@@ -51,7 +51,8 @@
           "microphonePermission": "My Group uses your microphone for calls."
         }
       ],
-      "expo-video"
+      "expo-video",
+      "expo-asset"
     ],
     "experiments": {
       "typedRoutes": true,

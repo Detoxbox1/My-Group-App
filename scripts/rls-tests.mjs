@@ -109,18 +109,18 @@ await mustFail('B cannot insert a friendship with a fake requester', () =>
   ins(B, 'friendships', { requester_id: cId, addressee_id: bId, status: 'accepted' }));
 
 // ---------- blocks (table: blocked_users) ----------
-const blocks = (await sel(A, 'blocked_users?select=id&limit=5')).data ?? [];
+const blocks = (await sel(A, `blocked_users?select=blocker_id,blocked_id&blocker_id=eq.${aId2}&limit=5`)).data ?? [];
 if (blocks[0]) {
   await mustFail('B cannot delete A’s block row (cannot unblock for A)', () =>
-    del(B, 'blocked_users', `id=eq.${blocks[0].id}`));
+    del(B, 'blocked_users', `blocker_id=eq.${blocks[0].blocker_id}&blocked_id=eq.${blocks[0].blocked_id}`));
 } else {
   // seed a temporary block A→C so the delete attack has a target
   await ins(A, 'blocked_users', { blocker_id: aId2, blocked_id: cId });
 }
-const blocks2 = (await sel(A, 'blocked_users?select=id&limit=5')).data ?? [];
+const blocks2 = (await sel(A, `blocked_users?select=blocker_id,blocked_id&blocker_id=eq.${aId2}&limit=5`)).data ?? [];
 if (blocks2[0]) {
   await mustFail('B cannot delete A’s block row (cannot unblock for A)', () =>
-    del(B, 'blocked_users', `id=eq.${blocks2[0].id}`));
+    del(B, 'blocked_users', `blocker_id=eq.${blocks2[0].blocker_id}&blocked_id=eq.${blocks2[0].blocked_id}`));
 }
 await mustFail('B cannot insert a block pretending to be A', () =>
   ins(B, 'blocked_users', { blocker_id: aId2, blocked_id: cId }));

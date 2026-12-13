@@ -14,8 +14,6 @@ export interface Profile {
   bio: string;
   avatar_url: string | null;
   cover_url: string | null;
-  is_admin: boolean;
-  last_seen_at: string;
   created_at: string;
   updated_at: string;
 }
@@ -26,14 +24,22 @@ export async function getMyProfile(): Promise<Profile | null> {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return null;
-  const { data, error } = await supabase.from('profiles').select('*').eq('id', user.id).maybeSingle();
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('id, username, full_name, bio, avatar_url, cover_url, created_at, updated_at')
+    .eq('id', user.id)
+    .maybeSingle();
   if (error) throw new Error(error.message);
   return (data as Profile | null) ?? null;
 }
 
 export async function getProfile(id: string): Promise<Profile | null> {
   const supabase = getSupabase();
-  const { data, error } = await supabase.from('profiles').select('*').eq('id', id).maybeSingle();
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('id, username, full_name, bio, avatar_url, cover_url, created_at, updated_at')
+    .eq('id', id)
+    .maybeSingle();
   if (error) throw new Error(error.message);
   return (data as Profile | null) ?? null;
 }

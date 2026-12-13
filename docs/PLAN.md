@@ -279,32 +279,31 @@ Saved Items · Activity History · Language & Accessibility.
 
 ---
 
-## 21. DEVELOPMENT ROADMAP  **[REFINED]**
+## 21. DEVELOPMENT ROADMAP  **[REFINED — CURRENT STATUS]**
 
-- **Phase 0 — Foundation** *(new)*: repo + GitHub, TypeScript, design tokens, Expo project,
-  Supabase CLI + migrations workflow, env/secrets setup, CI (type-check + lint).
-- **Phase 1 — App Foundation**: app logo, splash screen, welcome screen, design system,
-  navigation, home screen.
-- **Phase 2 — Authentication**: sign up, email OTP (custom SMTP!), login, forgot password,
-  password reset, login alerts.
-- **Phase 3 — Profiles & Friends**: profiles, avatars, covers, username search, friend
-  requests, privacy.
-- **Phase 4 — Private Chat**: realtime messaging, images, videos, voice, reactions, status.
-- **Phase 5 — Groups**: create, invitations, roles, messaging, settings.
-- **→ v1 closed beta.** Then:
-- **Phase 6 — Stories & Feed** *(v1.5)*: stories + viewers + reactions, posts, likes,
-  comments, polls.
-- **Phase 7 — Notifications & Admin**: push notifications, in-app notifications, admin web
-  panel, reports, moderation, security rules.
-- **Phase 8 — Hardening** *(was "Testing")*: multi-account testing runs **continuously at the
-  end of every phase**; this phase is security audit, load checks, bug fixes.
-- **Phase 9 — Release**: Android build (API 36), app icon, screenshots, store listing,
-  Play requirements (privacy policy, data safety, content rating, account deletion web page),
-  publishing.
-- **Phase 10 — Future**: iOS, calls, web, advanced features.
+The project is **past Phase 3**. Phases 0–6 have been implemented; current active work is
+Phase 8 hardening and Phase 9 release readiness. Phase 7 has remaining push-provider and
+admin/moderation work. The checklist is the source of truth for individual tasks and gates.
 
-Rough solo-dev effort: P0 ~1wk · P1 1wk · P2 1–2wk · P3 2wk · P4 3wk · P5 2–3wk · P6 3–4wk ·
-P7 2wk · P8 1–2wk · P9 1wk.
+- **Phase 0 — Foundation** ✅ complete: repo + GitHub, TypeScript, design tokens, Expo project,
+  migrations workflow, env/secrets setup, CI.
+- **Phase 1 — App Foundation** ✅ complete: logo, splash, welcome, design system, navigation,
+  and primary screens.
+- **Phase 2 — Authentication** ✅ complete/live: sign up, email OTP, login, password reset.
+- **Phase 3 — Profiles & Friends** ✅ complete: profiles, media, username search, friend
+  requests, privacy, block/report flows.
+- **Phase 4 — Private Chat** ✅ implemented: realtime messaging, media, voice, reactions,
+  message status, and chat actions.
+- **Phase 5 — Groups** ✅ implemented: creation, membership, roles, messaging, and settings.
+- **Phase 6 — Stories & Feed** ✅ implemented: stories, posts, reactions, comments, and polls.
+- **Phase 7 — Notifications & Admin** 🟡 partial: in-app notifications and backend triggers are
+  implemented; provider push setup/verification, admin web panel, and moderation remain.
+- **Phase 8 — Hardening** 🟡 active: static audit/fixes are complete; live database/RLS validation,
+  native-device verification, performance checks, and beta fixes remain.
+- **Phase 9 — Release** 🟡 active preparation: Android/F-Droid and Play submission gates remain.
+- **Phase 10 — Future** ⏳: iOS and other future work.
+
+See [`CHECKLIST.md`](CHECKLIST.md) for current task-level completion and release blockers.
 
 ---
 
