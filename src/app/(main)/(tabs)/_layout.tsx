@@ -1,12 +1,28 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { GlassSurface } from '@/components/ui/glass-surface';
 import { useLocalization } from '@/i18n';
 import { useTheme } from '@/theme/ThemeProvider';
 
 function GlassTabBarBackground() {
+  const { colors } = useTheme();
+  const isAndroidWebView = typeof window !== 'undefined'
+    && Boolean((window as Window & { __MY_GROUP_ANDROID_WEBVIEW__?: boolean }).__MY_GROUP_ANDROID_WEBVIEW__);
+
+  if (isAndroidWebView) {
+    return (
+      <View
+        pointerEvents="none"
+        style={[
+          StyleSheet.absoluteFill,
+          { backgroundColor: colors.tabBar, borderColor: colors.border, borderRadius: 26, borderWidth: 1 },
+        ]}
+      />
+    );
+  }
+
   return <GlassSurface material="clear" style={StyleSheet.absoluteFill} borderRadius={26} blur={28} />;
 }
 
@@ -18,6 +34,8 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
+        animation: 'shift',
+        sceneStyle: { backgroundColor: colors.background },
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textSecondary,
         tabBarBackground: () => <GlassTabBarBackground />,

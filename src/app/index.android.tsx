@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 
@@ -9,7 +9,7 @@ export default function AndroidDomApp() {
 
   if (failed) {
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: '#07132B', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+      <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1, backgroundColor: '#07132B', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
         <Text style={{ color: 'white', fontSize: 18, fontWeight: '700', marginBottom: 8 }}>My Group could not start</Text>
         <Text style={{ color: '#B9C7E0', textAlign: 'center', marginBottom: 20 }}>Please close and reopen the app. If this keeps happening, reinstall the latest build.</Text>
         <Pressable onPress={() => setFailed(false)} style={{ backgroundColor: '#086BFA', borderRadius: 24, paddingHorizontal: 24, paddingVertical: 12 }}>
@@ -20,10 +20,11 @@ export default function AndroidDomApp() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#07132B' }}>
+    <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1, backgroundColor: '#07132B' }}>
       <WebView
         source={{ uri: 'https://appassets.androidplatform.net/' }}
         originWhitelist={['*']}
+        injectedJavaScriptBeforeContentLoaded="window.__MY_GROUP_ANDROID_WEBVIEW__ = true; true;"
         javaScriptEnabled
         domStorageEnabled
         sharedCookiesEnabled
@@ -36,6 +37,6 @@ export default function AndroidDomApp() {
         }}
         style={{ flex: 1, backgroundColor: '#07132B' }}
       />
-    </View>
+    </SafeAreaView>
   );
 }
